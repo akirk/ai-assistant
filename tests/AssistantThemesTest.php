@@ -9,6 +9,31 @@ final class AssistantThemesTest extends TestCase {
     protected function setUp(): void {
         $GLOBALS['wp_test_options'] = [];
         $GLOBALS['wp_test_filters'] = [];
+        $GLOBALS['wp_test_user_meta'] = [];
+    }
+
+    protected function tearDown(): void {
+        $GLOBALS['wp_test_user_meta'] = [];
+    }
+
+    /** @dataProvider profile_theme_preferences */
+    public function test_profile_theme_overrides_only_valid_user_preferences(string $preference, string $expected): void {
+        $GLOBALS['wp_test_options']['ai_assistant_theme'] = 'floating-button';
+        $GLOBALS['wp_test_user_meta'][1]['ai_assistant_theme'] = $preference;
+        // Another user's preference must not affect the current user.
+        $GLOBALS['wp_test_user_meta'][2]['ai_assistant_theme'] = 'admin-classic';
+        $themes = new Assistant_Themes();
+
+        $this->assertSame($expected, $themes->get_current_theme_id());
+        $this->assertSame('floating-button', $themes->get_site_theme_id());
+    }
+
+    public static function profile_theme_preferences(): array {
+        return [
+            'valid override' => ['sidebar', 'sidebar'],
+            'site default' => ['', 'floating-button'],
+            'unavailable theme' => ['removed-theme', 'floating-button'],
+        ];
     }
 
     public function test_current_theme_defaults_to_admin_classic(): void {

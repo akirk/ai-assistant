@@ -38,6 +38,7 @@ if (!is_dir(WP_PLUGIN_DIR)) {
 // WordPress function stubs for testing
 $GLOBALS['wp_test_options'] = [];
 $GLOBALS['wp_test_user_options'] = [];
+$GLOBALS['wp_test_user_meta'] = [];
 $GLOBALS['wp_test_capabilities'] = [];
 $GLOBALS['wp_test_is_playground'] = false;
 $GLOBALS['wp_test_abilities'] = [];
@@ -53,6 +54,20 @@ if (!function_exists('get_option')) {
 if (!function_exists('get_user_option')) {
     function get_user_option($option, $user = 0, $deprecated = '') {
         return $GLOBALS['wp_test_user_options'][$option] ?? false;
+    }
+}
+
+// Keep profile preferences in memory; never access the site's user metadata table.
+if (!function_exists('get_user_meta')) {
+    function get_user_meta($user_id, $key = '', $single = false) {
+        $meta = $GLOBALS['wp_test_user_meta'][$user_id] ?? [];
+        if ($key === '') {
+            return array_map(static fn($value) => [$value], $meta);
+        }
+        if (!array_key_exists($key, $meta)) {
+            return $single ? '' : [];
+        }
+        return $single ? $meta[$key] : [$meta[$key]];
     }
 }
 
