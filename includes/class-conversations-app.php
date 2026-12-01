@@ -88,10 +88,16 @@ class Conversations_App {
                             <label class="ai-conversation-author-label" for="ai-conversation-author"><?php esc_html_e('Conversations by', 'ai-assistant'); ?></label>
                             <div class="ai-conversation-author-control">
                             <span class="dashicons dashicons-admin-users" aria-hidden="true"></span>
-                            <?php wp_dropdown_users([
+                            <?php
+                            $conversation_authors = get_users([
+                                'fields' => 'ID',
+                                'has_published_posts' => [Conversations::POST_TYPE],
+                            ]);
+                            wp_dropdown_users([
                                 'name' => 'ai-conversation-author',
                                 'id' => 'ai-conversation-author',
                                 'selected' => get_current_user_id(),
+                                'include' => array_unique(array_merge([get_current_user_id()], $conversation_authors)),
                                 'orderby' => 'display_name',
                                 'class' => 'ai-conversation-author-select',
                             ]); ?>
