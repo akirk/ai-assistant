@@ -1270,14 +1270,15 @@
         },
 
         // Sidebar management
-        loadSidebarConversations: function() {
+        loadSidebarConversations: function(options) {
             var self = this;
+            options = options || {};
             var $container = $('#ai-sidebar-conversations');
 
             if ($container.length === 0) return;
 
             $('#ai-conversation-author').off('change.aiAssistant').on('change.aiAssistant', function() {
-                self.loadSidebarConversations();
+                self.loadSidebarConversations({ switchAuthor: true });
             });
 
             $.ajax({
@@ -1291,6 +1292,13 @@
                 success: function(response) {
                     if (response.success && response.data.conversations) {
                         self.renderSidebarConversations(response.data.conversations);
+                        if (options.switchAuthor) {
+                            if (response.data.conversations.length > 0) {
+                                self.loadConversation(response.data.conversations[0].id);
+                            } else {
+                                self.startNewChat();
+                            }
+                        }
                     } else {
                         $container.html('<div class="ai-sidebar-empty">' + self.escapeHtml(__('No conversations yet', 'ai-assistant')) + '</div>');
                     }

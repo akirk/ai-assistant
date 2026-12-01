@@ -37,6 +37,14 @@ class Conversations {
         return (int) $author_id === get_current_user_id() || (!$write && current_user_can('manage_options'));
     }
 
+    /** Default every list to the current user; administrators can explicitly select an author. */
+    public static function get_list_author_id(int $requested_author = 0, bool $own_only = false): int {
+        if (!$own_only && $requested_author > 0 && current_user_can('manage_options')) {
+            return $requested_author;
+        }
+        return get_current_user_id();
+    }
+
     /** Keep native WordPress screens subject to the same ownership policy as AJAX. */
     public function map_conversation_capabilities($caps, $cap, $user_id, $args) {
         if (!in_array($cap, ['read_post', 'edit_post', 'delete_post'], true) || empty($args[0])) {
@@ -51,7 +59,8 @@ class Conversations {
     }
 
     public function restrict_conversation_queries($query) {
-        if ($query->get('post_type') === self::POST_TYPE && !current_user_can('manage_options')) {
+        if ($query->get('post_type') === self::POST_TYPE
+            && (!current_user_can('manage_options') || (!$query->get('author') && !$query->get('author__in')))) {
             $query->set('author', get_current_user_id());
             $query->set('author__in', [get_current_user_id()]);
         }
@@ -1643,15 +1652,10 @@ class Conversations {
             'order' => 'DESC',
         ];
 
-        if (!current_user_can('manage_options') || !empty($_POST['own_only'])) {
-            $args['author'] = get_current_user_id();
-        }
-
-        // An author filter narrows the list only; it never grants access.
-        $author_id = absint(wp_unslash($_POST['author_id'] ?? 0));
-        if (current_user_can('manage_options') && empty($_POST['own_only']) && $author_id > 0) {
-            $args['author'] = $author_id;
-        }
+        $args['author'] = self::get_list_author_id(
+            absint(wp_unslash($_POST['author_id'] ?? 0)),
+            !empty($_POST['own_only'])
+        );
 
         $query = new \WP_Query($args);
         $conversations = [];

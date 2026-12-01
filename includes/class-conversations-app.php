@@ -89,7 +89,7 @@ class Conversations_App {
                             <?php wp_dropdown_users([
                                 'name' => 'ai-conversation-author',
                                 'id' => 'ai-conversation-author',
-                                'show_option_all' => __('All users', 'ai-assistant'),
+                                'selected' => get_current_user_id(),
                                 'orderby' => 'display_name',
                                 'class' => 'widefat',
                             ]); ?>
