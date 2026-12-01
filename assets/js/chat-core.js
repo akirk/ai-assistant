@@ -841,6 +841,7 @@
         },
 
         canSendToConversation: function() {
+            if (this.conversationReadOnly) return false;
             var provider = !this.pendingNewChat && this.conversationProvider;
             return !!(provider && this._isProviderAvailable(provider)) || this.isProviderConfigured();
         },
@@ -856,7 +857,8 @@
             var isQueueing = this.shouldQueueUserMessage && this.shouldQueueUserMessage();
             var providerAvailable = this.canSendToConversation();
             var reasons = [];
-            if (!providerAvailable) reasons.push('No available AI provider (credentials, models, or browser availability check required).');
+            if (this.conversationReadOnly) reasons.push('This conversation belongs to another user and is read-only.');
+            else if (!providerAvailable) reasons.push('No available AI provider (credentials, models, or browser availability check required).');
             if (this.isUploadingFiles) reasons.push('Attached files are still being read.');
             var diagnostic = {
                 reasons: reasons,

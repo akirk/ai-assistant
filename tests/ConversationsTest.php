@@ -28,6 +28,8 @@ class ConversationsTest extends TestCase {
 
             $GLOBALS['wp_test_capabilities']['manage_options'] = true;
             $this->assertTrue(Conversations::can_access_author(get_current_user_id() + 1));
+            $this->assertFalse(Conversations::can_access_author(get_current_user_id() + 1, true));
+            $this->assertTrue(Conversations::can_access_author(get_current_user_id(), true));
         } finally {
             $GLOBALS['wp_test_capabilities'] = $previous_caps;
         }

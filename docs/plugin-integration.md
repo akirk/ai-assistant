@@ -429,7 +429,7 @@ Before shipping an AI Assistant integration, verify:
 
 ### Conversation access and author selector
 
-Only the conversation owner and users with `manage_options` can access a conversation. This applies to AJAX loading, listing, recall, exports, updates, and native WordPress conversation screens. Saving an existing conversation preserves its original author.
+Only the conversation owner can continue, rename, delete, or save a conversation. Users with `manage_options` may additionally view and export other authors’ conversations read-only. These checks cover AJAX and native WordPress conversation screens. Automatic resume and context recall use only the current user’s own conversations. Saving an existing conversation preserves its original author.
 
 The `/ai-assistant/conversations/` page offers an optional author selector. Enable it with `ai_assistant_conversations_user_switcher_enabled` (default `false`). The page checks `manage_options` independently of the filter. Selecting an author filters the sidebar; it does not switch the logged-in user or grant permissions. “All users” restores the unfiltered administrator list.
 

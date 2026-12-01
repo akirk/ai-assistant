@@ -837,6 +837,7 @@ describe('loading recent conversations', function() {
         assistant.loadMostRecentConversation();
 
         assert.strictEqual(request.data.action, 'ai_assistant_list_conversations');
+        assert.strictEqual(request.data.own_only, 1);
         assert.notStrictEqual(jQuery('#ai-assistant-messages').css('visibility'), 'hidden');
     });
 

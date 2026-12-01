@@ -250,7 +250,7 @@
             var $messages = $('#ai-assistant-messages');
             $messages.find('.ai-action-summarize').hide();
             var $lastAssistant = $messages.find('.ai-message-assistant').last();
-            if ($lastAssistant.length && this.conversationId && this.conversationId > 0) {
+            if (!this.conversationReadOnly && $lastAssistant.length && this.conversationId && this.conversationId > 0) {
                 $lastAssistant.find('.ai-action-summarize').show();
             }
         },

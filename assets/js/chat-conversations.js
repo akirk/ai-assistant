@@ -661,6 +661,8 @@
                 this.showToolApprovalModal();
             }
             this.conversationId = 0;
+            this.conversationReadOnly = false;
+            $('#ai-assistant-input').prop('disabled', false).attr('placeholder', __('Ask me anything about your WordPress site...', 'ai-assistant'));
             this.conversationTitle = '';
             this.conversationProvider = this.getProvider();
             this.conversationModel = this.getModel();
@@ -784,6 +786,11 @@
                 if (typeof callback === 'function') {
                     callback(success, response);
                 }
+            }
+
+            if (this.conversationReadOnly) {
+                finishCallback(false, null);
+                return;
             }
 
             var messagesForSave = this.getMessagesForSave();
@@ -965,6 +972,9 @@
                         self.titleGenerationAttempted = !!response.data.title && !self.conversationTitleIsPlaceholder;
                         self.titleGenerationToken++;
                         self.conversationId = response.data.conversation_id;
+                        self.conversationReadOnly = !!response.data.read_only;
+                        $('#ai-assistant-input').prop('disabled', self.conversationReadOnly).attr('placeholder',
+                            self.conversationReadOnly ? __('This conversation belongs to another user and is read-only.', 'ai-assistant') : __('Ask me anything about your WordPress site...', 'ai-assistant'));
                         self.conversationTitle = response.data.title;
                         self.standaloneContinuationOfferConversationId = (
                             options.offerStandaloneContinuation &&
@@ -1049,6 +1059,7 @@
                 type: 'POST',
                 data: {
                     action: 'ai_assistant_list_conversations',
+                    own_only: 1,
                     _wpnonce: aiAssistantConfig.nonce
                 },
                 success: function(response) {
@@ -1341,7 +1352,9 @@
                 var title = conv.title || '';
                 html += '<div class="ai-conv-item' + activeClass + '" data-id="' + conv.id + '">';
                 html += '<div class="ai-conv-item-title" title="' + self.escapeAttribute(title) + '">' + self.escapeHtml(title) + '</div>';
-                html += '<button type="button" class="ai-conv-item-delete" data-id="' + conv.id + '" title="' + self.escapeAttribute(__('Delete', 'ai-assistant')) + '">&times;</button>';
+                if (!conv.read_only) {
+                    html += '<button type="button" class="ai-conv-item-delete" data-id="' + conv.id + '" title="' + self.escapeAttribute(__('Delete', 'ai-assistant')) + '">&times;</button>';
+                }
                 html += '</div>';
             });
             return html;
@@ -1385,7 +1398,9 @@
                             html += '<div class="ai-conversation-item-meta">' + self.escapeHtml(sprintf(_n('%d message', '%d messages', conv.message_count, 'ai-assistant'), conv.message_count)) + ' &bull; ' + self.escapeHtml(conv.date) + '</div>';
                             html += '<div class="ai-conversation-item-actions">';
                             html += '<button class="button button-primary button-small ai-conversation-load" data-id="' + conv.id + '">' + self.escapeHtml(__('Load', 'ai-assistant')) + '</button>';
-                            html += '<button class="button button-small ai-conversation-delete" data-id="' + conv.id + '">' + self.escapeHtml(__('Delete', 'ai-assistant')) + '</button>';
+                            if (!conv.read_only) {
+                                html += '<button class="button button-small ai-conversation-delete" data-id="' + conv.id + '">' + self.escapeHtml(__('Delete', 'ai-assistant')) + '</button>';
+                            }
                             html += '</div>';
                             html += '</div>';
                         });
@@ -2203,6 +2218,7 @@
         },
 
         manualSummarizeConversation: function() {
+            if (this.conversationReadOnly) return;
             var self = this;
 
             if (!this.conversationId || this.conversationId <= 0) {

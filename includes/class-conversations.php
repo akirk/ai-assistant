@@ -33,8 +33,8 @@ class Conversations {
     }
 
     /** Whether the current user may access this author's conversations. */
-    public static function can_access_author($author_id): bool {
-        return (int) $author_id === get_current_user_id() || current_user_can('manage_options');
+    public static function can_access_author($author_id, bool $write = false): bool {
+        return (int) $author_id === get_current_user_id() || (!$write && current_user_can('manage_options'));
     }
 
     /** Keep native WordPress screens subject to the same ownership policy as AJAX. */
@@ -44,7 +44,7 @@ class Conversations {
         }
         $post = get_post($args[0]);
         if ($post && $post->post_type === self::POST_TYPE && (int) $post->post_author !== (int) $user_id
-            && !user_can($user_id, 'manage_options')) {
+            && ($cap !== 'read_post' || !user_can($user_id, 'manage_options'))) {
             return ['do_not_allow'];
         }
         return $caps;
@@ -1550,7 +1550,7 @@ class Conversations {
         if ($conversation_id > 0) {
             $existing = get_post($conversation_id);
             if ($existing && $existing->post_type === self::POST_TYPE) {
-                if (!self::can_access_author($existing->post_author)) {
+                if (!self::can_access_author($existing->post_author, true)) {
                     wp_send_json_error(['message' => 'Permission denied'], 403);
                 }
                 $post_data['ID'] = $conversation_id;
@@ -1620,6 +1620,7 @@ class Conversations {
 
         wp_send_json_success([
             'conversation_id' => $conversation_id,
+            'read_only' => !self::can_access_author($post->post_author, true),
             'title' => $post->post_title,
             'messages_base64' => $post->post_content ?: '',
             'summary' => $post->post_excerpt ?: '',
@@ -1642,13 +1643,13 @@ class Conversations {
             'order' => 'DESC',
         ];
 
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can('manage_options') || !empty($_POST['own_only'])) {
             $args['author'] = get_current_user_id();
         }
 
         // An author filter narrows the list only; it never grants access.
         $author_id = absint(wp_unslash($_POST['author_id'] ?? 0));
-        if (current_user_can('manage_options') && $author_id > 0) {
+        if (current_user_can('manage_options') && empty($_POST['own_only']) && $author_id > 0) {
             $args['author'] = $author_id;
         }
 
@@ -1659,6 +1660,7 @@ class Conversations {
             $message_count = get_post_meta($post->ID, '_ai_message_count', true);
             $conversations[] = [
                 'id' => $post->ID,
+                'read_only' => !self::can_access_author($post->post_author, true),
                 'title' => $post->post_title,
                 'title_status' => get_post_meta($post->ID, '_ai_title_status', true) ?: '',
                 'date' => $post->post_modified,
@@ -1683,7 +1685,7 @@ class Conversations {
             wp_send_json_error(['message' => 'Conversation not found']);
         }
 
-        if (!self::can_access_author($post->post_author)) {
+        if (!self::can_access_author($post->post_author, true)) {
             wp_send_json_error(['message' => 'Permission denied']);
         }
 
@@ -1712,7 +1714,7 @@ class Conversations {
             wp_send_json_error(['message' => 'Conversation not found']);
         }
 
-        if (!self::can_access_author($post->post_author)) {
+        if (!self::can_access_author($post->post_author, true)) {
             wp_send_json_error(['message' => 'Permission denied']);
         }
 
@@ -1814,9 +1816,8 @@ class Conversations {
             'order' => 'DESC',
         ];
 
-        if (!current_user_can('manage_options')) {
-            $args['author'] = get_current_user_id();
-        }
+        // Automatic context recall must never mix another user's conversations into a chat.
+        $args['author'] = get_current_user_id();
 
         $wp_query = new \WP_Query($args);
         $results = [];
@@ -1925,7 +1926,7 @@ class Conversations {
             wp_send_json_error(['message' => 'Conversation not found']);
         }
 
-        if (!self::can_access_author($post->post_author)) {
+        if (!self::can_access_author($post->post_author, true)) {
             wp_send_json_error(['message' => 'Permission denied']);
         }
 

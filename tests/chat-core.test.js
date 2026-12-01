@@ -43,6 +43,15 @@ function loadCore(options) {
 }
 
 describe('conversation provider availability', () => {
+    it('prevents sending into another users read-only conversation', () => {
+        const assistant = loadCore();
+        assistant.isProviderConfigured = () => true;
+        assistant.conversationReadOnly = true;
+        assert.equal(assistant.canSendToConversation(), false);
+        assistant.conversationReadOnly = false;
+        assert.equal(assistant.canSendToConversation(), true);
+    });
+
     it('allows a saved provider even when the default provider is unavailable', () => {
         const assistant = loadCore();
         assistant.conversationProvider = 'saved-provider';
