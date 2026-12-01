@@ -16,6 +16,10 @@ An AI-powered chat interface for WordPress. Bring your own API key or connect to
 
 ![Screenshot Floating Button Style](screenshot-floating-button.png)
 
+## Chat commands
+
+Start typing `/` to open the command popover, or `/theme` to browse the available themes. Use `/theme sidebar`, `/theme floating-button`, or `/theme admin-classic` to change your personal theme, or `/theme default` to follow the site default. Switching themes saves the conversation and reloads the page. Commands run locally without contacting the AI provider.
+
 ## Features
 
 - **Assistant Themes**: Choose Admin Classic, Floating Button, or Sidebar in the assistant settings. Users can override the site default in their WordPress profile. Quick theme-switch links update only your own preference. Sidebar docks the chat on the right, leaving room for your page on wide screens and using the full width on phones.

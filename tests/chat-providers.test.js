@@ -2624,3 +2624,55 @@ it('uses Responses for new-model summaries and preserves legacy summary requests
         assert.equal(await assistant.callOpenAIForSummary(model, 'Summarize'), 'Summary');
     }
 });
+
+describe('slash commands', function() {
+    it('filters theme suggestions and includes the site default', function() {
+        const assistant = loadProvidersMixin({
+            aiAssistantConfig: { assistantThemes: { sidebar: 'Sidebar', 'admin-classic': 'Admin Classic' } }
+        });
+        assert.deepEqual(Array.from(assistant.getSlashCommandOptions('/th'), option => option.command), ['/theme']);
+        assert.deepEqual(Array.from(assistant.getSlashCommandOptions('/theme s'), option => option.command), ['/theme sidebar']);
+        assert.deepEqual(Array.from(assistant.getSlashCommandOptions('/theme'), option => option.command), [
+            '/theme sidebar', '/theme admin-classic', '/theme default'
+        ]);
+        assert.equal(assistant.getSlashCommandOptions('/help').length, 0);
+        assert.equal(assistant.getSlashCommandOptions('ordinary text').length, 0);
+    });
+
+    it('opens the theme popover without calling the model or adding chat messages', async function() {
+        const input = createInputJQuery('/theme');
+        const assistant = loadProvidersMixin({ jQuery: input.jQueryStub });
+        let opened = false;
+        assistant.updateSlashCommandMenu = function() { opened = true; };
+        assistant.addMessage = function() { assert.fail('Command help belongs in the popover'); };
+        assistant.canSendToConversation = function() { assert.fail('Command must not reach the model flow'); };
+        await assistant.sendMessage();
+        assert.equal(opened, true);
+        assert.equal(input.state.value, '/theme ');
+    });
+
+    it('saves the conversation before changing the personal theme and reloading', async function() {
+        const input = createInputJQuery('/theme sidebar');
+        const steps = [];
+        input.jQueryStub.ajax = async function(request) {
+            steps.push('switch:' + request.data.theme);
+            assert.equal(request.data.action, 'ai_assistant_set_user_theme');
+            assert.equal(request.data._wpnonce, 'test-nonce');
+            return { success: true };
+        };
+        const contextWindow = { aiAssistant: {}, location: { reload() { steps.push('reload'); } } };
+        loadProvidersMixin({
+            window: contextWindow,
+            jQuery: input.jQueryStub,
+            aiAssistantConfig: { assistantThemes: { sidebar: 'Sidebar' }, ajaxUrl: '/ajax', nonce: 'test-nonce' }
+        });
+        const assistant = contextWindow.aiAssistant;
+        assistant.messages = [{ role: 'user', content: 'Keep this conversation' }];
+        assistant.saveConversation = function(silent, callback) { steps.push('save'); callback(true); };
+        assistant.clearDraft = function() { steps.push('clear'); };
+        assistant.addMessage = function(role, message) { assert.fail(message); };
+        await assistant.handleSlashCommand('/theme sidebar');
+        assert.deepEqual(steps, ['save', 'switch:sidebar', 'clear', 'reload']);
+        assert.equal(input.state.value, '');
+    });
+});

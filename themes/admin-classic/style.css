@@ -5505,3 +5505,54 @@ body.ai-assistant-app-body {
         padding-inline: 16px;
     }
 }
+
+/* Command suggestions stay above the composer, outside the message history. */
+.ai-assistant-input-area {
+    position: relative;
+}
+
+.ai-assistant-input-area .ai-command-menu {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: calc(100% + 8px) !important;
+    z-index: 50 !important;
+    max-height: 260px !important;
+    overflow-y: auto !important;
+    padding: 6px !important;
+    background: #fff !important;
+    border: 1px solid #dcdcde !important;
+    border-radius: 8px !important;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .14) !important;
+}
+
+.ai-assistant-input-area .ai-command-menu .ai-command-option {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    width: 100% !important;
+    padding: 10px 12px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 4px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #1d2327 !important;
+    text-align: left !important;
+    cursor: pointer !important;
+    font-size: 13px !important;
+    white-space: normal !important;
+}
+
+.ai-assistant-input-area .ai-command-menu .ai-command-option:hover,
+.ai-assistant-input-area .ai-command-menu .ai-command-option:focus-visible,
+.ai-assistant-input-area .ai-command-menu .ai-command-option.is-selected {
+    background: #f0f6fc !important;
+    outline: 2px solid #2271b1 !important;
+    outline-offset: -2px !important;
+}
+
+.ai-command-option span {
+    color: #646970;
+}
