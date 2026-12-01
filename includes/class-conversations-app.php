@@ -24,6 +24,9 @@ class Conversations_App {
             self::URL_PATH,
             [
                 'app_name' => 'AI Assistant',
+                'app_icon' => 'dashicons-format-chat',
+                'app_icon_background' => 'linear-gradient(135deg, #8e2de2, #4a00e0)',
+                'app_icon_color' => '#fff',
                 'require_capability' => 'edit_posts',
                 'admin_bar_app_link' => false,
                 'my_apps' => false,
