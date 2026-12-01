@@ -6,7 +6,7 @@ body .ai-assistant-standalone-wrap.ai-assistant-sidebar-wrap {
     right: 0 !important;
     bottom: 0 !important;
     left: auto !important;
-    width: min(440px, 100vw) !important;
+    width: min(var(--ai-assistant-sidebar-width, 440px), 100vw) !important;
 }
 
 .ai-assistant-sidebar-wrap .ai-assistant-standalone-panel {
@@ -49,7 +49,7 @@ body .ai-assistant-standalone-wrap.ai-assistant-sidebar-wrap {
 
 @media screen and (min-width: 1100px) {
     body.ai-assistant-sidebar-open {
-        padding-right: 440px !important;
+        padding-right: var(--ai-assistant-sidebar-width, 440px) !important;
         box-sizing: border-box;
     }
 }
@@ -138,4 +138,51 @@ body .ai-assistant-standalone-wrap.ai-assistant-sidebar-wrap {
         writing-mode: vertical-rl !important;
         text-orientation: mixed !important;
     }
+}
+
+.ai-assistant-sidebar-wrap #ai-assistant-sidebar-resize {
+    position: absolute !important;
+    left: -3px !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    width: 7px !important;
+    z-index: 30 !important;
+    cursor: ew-resize !important;
+    touch-action: none !important;
+}
+
+.ai-assistant-sidebar-wrap #ai-assistant-sidebar-resize:hover,
+.ai-assistant-sidebar-wrap #ai-assistant-sidebar-resize:focus-visible {
+    background: var(--ai-assistant-accent) !important;
+    outline: none !important;
+}
+
+body.ai-assistant-sidebar-resizing,
+body.ai-assistant-sidebar-resizing * {
+    cursor: ew-resize !important;
+    user-select: none !important;
+}
+
+.ai-assistant-sidebar-wrap .ai-assistant-standalone-panel .ai-header-icon-link {
+    width: 28px !important;
+    height: 28px !important;
+}
+
+@media screen and (max-width: 600px) {
+    .ai-assistant-sidebar-wrap #ai-assistant-sidebar-resize {
+        display: none !important;
+    }
+}
+
+/* Keep navigation together at the right of the status row. */
+.ai-assistant-sidebar-wrap .ai-assistant-standalone-panel .ai-assistant-header-actions {
+    gap: 2px !important;
+}
+
+.ai-assistant-sidebar-wrap .ai-assistant-standalone-panel .ai-header-icon-link {
+    margin: 0 !important;
+}
+
+.ai-assistant-sidebar-wrap .ai-assistant-standalone-panel #ai-assistant-new-chat.ai-header-icon-link {
+    margin-left: auto !important;
 }

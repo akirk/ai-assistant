@@ -119,7 +119,7 @@
     function headerLink(href, label, icon, id) {
         var idAttr = id ? ' id="' + escapeAttr(id) + '"' : '';
 
-        if (usesCornerResizeHandle()) {
+        if (usesCornerResizeHandle() || (getConfig().theme && getConfig().theme.id === 'sidebar')) {
             return '<a href="' + escapeAttr(href) + '"' + idAttr + ' class="ai-header-link ai-header-icon-link" aria-label="' + escapeAttr(label) + '" title="' + escapeAttr(label) + '">' + icon + '</a>';
         }
 
@@ -127,6 +127,10 @@
     }
 
     function autoApproveLabel() {
+        if (getConfig().theme && getConfig().theme.id === 'sidebar') {
+            return '';
+        }
+
         var label = text('autoApproveMode', text('yoloMode', 'Auto-approve'));
         var title = text('autoApproveTitle', text('yoloTitle', 'Automatically approve destructive actions without confirmation'));
 
@@ -197,6 +201,7 @@
 
         return '<div id="ai-assistant-standalone-wrap" class="ai-assistant-standalone-wrap" style="display: none;">' +
             '<div id="ai-assistant-standalone-panel" class="ai-assistant-standalone-panel">' +
+                (isSidebar ? '<div id="ai-assistant-sidebar-resize" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="ai-assistant-standalone-panel" aria-label="' + escapeAttr(text('resizePanel', 'Resize AI Assistant')) + '"></div>' : '') +
                 buildPanelHtml() +
             '</div>' +
             '<div class="ai-assistant-standalone-links">' +
@@ -565,6 +570,7 @@
 
         if (isSidebar) {
             bindSidebarLatchMove($wrap, $trigger);
+            bindSidebarResize($wrap);
         }
         bindFloatingButtonMove($wrap, $trigger);
         bindFloatingButtonMenu($wrap, $trigger, $menu);
@@ -576,6 +582,82 @@
             } else if (e.key === 'Escape' && $button.attr('aria-expanded') === 'true') {
                 $button.trigger('click');
             }
+        });
+    }
+
+    function bindSidebarResize($wrap) {
+        var $handle = $wrap.find('#ai-assistant-sidebar-resize');
+        var preferredWidth = 440;
+        var currentWidth = 440;
+        var storageKey = 'aiAssistantSidebarWidth';
+        try {
+            var stored = Number(window.localStorage.getItem(storageKey));
+            if (isFinite(stored) && stored > 0) {
+                preferredWidth = stored;
+            }
+        } catch (error) {}
+
+        function maxWidth() {
+            return Math.max(320, Math.min(900, window.innerWidth - 400));
+        }
+
+        function applyWidth() {
+            currentWidth = Math.max(320, Math.min(maxWidth(), preferredWidth));
+            $('body')[0].style.setProperty('--ai-assistant-sidebar-width', currentWidth + 'px');
+            $handle.attr('aria-valuemin', 320).attr('aria-valuemax', maxWidth()).attr('aria-valuenow', currentWidth);
+        }
+
+        function saveWidth() {
+            try { window.localStorage.setItem(storageKey, String(preferredWidth)); } catch (error) {}
+        }
+
+        applyWidth();
+        $(window).on('resize.aiAssistantSidebarWidth', applyWidth);
+        $handle.on('keydown.aiAssistantSidebarWidth', function(event) {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+                return;
+            }
+            preferredWidth = Math.max(320, Math.min(maxWidth(), currentWidth + (event.key === 'ArrowLeft' ? 20 : -20)));
+            applyWidth();
+            saveWidth();
+            event.preventDefault();
+        });
+        $handle.on('pointerdown.aiAssistantSidebarWidth', function(event) {
+            var start = event.originalEvent || event;
+            if ((start.button !== undefined && start.button !== 0) || !isFinite(start.clientX)) {
+                return;
+            }
+            event.preventDefault();
+            var handle = this;
+            var startWidth = currentWidth;
+            var pointerId = start.pointerId;
+            if (handle.setPointerCapture && pointerId !== undefined) {
+                try { handle.setPointerCapture(pointerId); } catch (error) {}
+            }
+            $('body').addClass('ai-assistant-sidebar-resizing');
+            $(document).off('.aiAssistantSidebarWidthDrag');
+            $(document).on('pointermove.aiAssistantSidebarWidthDrag', function(moveEvent) {
+                var move = moveEvent.originalEvent || moveEvent;
+                if ((pointerId !== undefined && move.pointerId !== undefined && move.pointerId !== pointerId)
+                    || !isFinite(move.clientX)) {
+                    return;
+                }
+                preferredWidth = Math.max(320, Math.min(maxWidth(), startWidth + start.clientX - move.clientX));
+                applyWidth();
+                moveEvent.preventDefault();
+            });
+            $(document).on('pointerup.aiAssistantSidebarWidthDrag pointercancel.aiAssistantSidebarWidthDrag', function(upEvent) {
+                var up = upEvent.originalEvent || upEvent;
+                if (pointerId !== undefined && up.pointerId !== undefined && up.pointerId !== pointerId) {
+                    return;
+                }
+                $(document).off('.aiAssistantSidebarWidthDrag');
+                $('body').removeClass('ai-assistant-sidebar-resizing');
+                saveWidth();
+                if (handle.releasePointerCapture && pointerId !== undefined) {
+                    try { handle.releasePointerCapture(pointerId); } catch (error) {}
+                }
+            });
         });
     }
 
