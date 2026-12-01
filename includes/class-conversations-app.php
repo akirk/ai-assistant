@@ -74,6 +74,13 @@ class Conversations_App {
             ? (string) $args['container_class']
             : 'ai-assistant-page';
         $container_class = trim($container_class . ' ' . self::get_theme_class());
+        $conversation_authors = [];
+        if (!empty($args['enable_user_switcher']) && current_user_can('manage_options')) {
+            $conversation_authors = array_unique(array_merge([get_current_user_id()], array_map('intval', get_users([
+                'fields' => 'ID',
+                'has_published_posts' => [Conversations::POST_TYPE],
+            ]))));
+        }
         ?>
         <div class="<?php echo esc_attr($container_class); ?>">
             <div class="ai-chat-layout">
@@ -83,21 +90,16 @@ class Conversations_App {
                             + <?php esc_html_e('New Chat', 'ai-assistant'); ?>
                         </button>
                     </div>
-                    <?php if (!empty($args['enable_user_switcher']) && current_user_can('manage_options')) : ?>
+                    <?php if (count($conversation_authors) > 1) : ?>
                         <div class="ai-sidebar-user-switcher">
                             <label class="ai-conversation-author-label" for="ai-conversation-author"><?php esc_html_e('Conversations by', 'ai-assistant'); ?></label>
                             <div class="ai-conversation-author-control">
                             <span class="dashicons dashicons-admin-users" aria-hidden="true"></span>
-                            <?php
-                            $conversation_authors = get_users([
-                                'fields' => 'ID',
-                                'has_published_posts' => [Conversations::POST_TYPE],
-                            ]);
-                            wp_dropdown_users([
+                            <?php wp_dropdown_users([
                                 'name' => 'ai-conversation-author',
                                 'id' => 'ai-conversation-author',
                                 'selected' => get_current_user_id(),
-                                'include' => array_unique(array_merge([get_current_user_id()], $conversation_authors)),
+                                'include' => $conversation_authors,
                                 'orderby' => 'display_name',
                                 'class' => 'ai-conversation-author-select',
                             ]); ?>
