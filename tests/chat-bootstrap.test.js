@@ -469,7 +469,13 @@ function createHarness(useCoreScreenMeta, bootstrapOverrides, assistantOverrides
         return collection([wrap]);
     }
 
+    const bodyElement = new FakeElement('body', 'body');
+
     function $(selector) {
+        if (selector === 'body') {
+            return collection([bodyElement]);
+        }
+
         if (selector instanceof FakeElement) {
             return collection([selector]);
         }
@@ -877,4 +883,46 @@ describe('chat bootstrap screen-meta latch', function() {
 
         assert.strictEqual(button.attrs['aria-expanded'], 'true');
     });
+    it('docks the sidebar while open and restores the page when closed', function() {
+        const harness = createHarness(false, {
+            theme: { id: 'sidebar', placement: 'standalone' }
+        });
+        const $ = harness.context.jQuery;
+        const wrap = harness.elements['ai-assistant-standalone-wrap'];
+        const panel = harness.elements['ai-assistant-standalone-panel'];
+        const trigger = harness.elements['ai-assistant-standalone-trigger'];
+        const button = $(trigger).find('button')[0];
+
+        assert.strictEqual($(wrap).hasClass('ai-assistant-sidebar-wrap'), true);
+        $(trigger).trigger('click');
+        assert.strictEqual(panel.visible, true);
+        assert.strictEqual($('body').hasClass('ai-assistant-sidebar-open'), true);
+        assert.strictEqual(button.attrs['aria-expanded'], 'true');
+
+        $(trigger).trigger('click');
+        assert.strictEqual(panel.visible, false);
+        assert.strictEqual($('body').hasClass('ai-assistant-sidebar-open'), false);
+        assert.strictEqual(button.attrs['aria-expanded'], 'false');
+    });
+
+    it('clamps a dragged sidebar latch and does not open it on release', function() {
+        const harness = createHarness(false, {
+            theme: { id: 'sidebar', placement: 'standalone' }
+        });
+        const $ = harness.context.jQuery;
+        const trigger = harness.elements['ai-assistant-standalone-trigger'];
+        const wrap = harness.elements['ai-assistant-standalone-wrap'];
+        const button = $(trigger).find('button')[0];
+
+        $(trigger).trigger('pointerdown', { button: 0, clientY: 250, pointerId: 1 });
+        $(harness.context.document).trigger('pointermove', { clientY: -500, pointerId: 1 });
+        assert.strictEqual(wrap.styles['--ai-assistant-sidebar-latch-top'], '0px');
+        $(harness.context.document).trigger('pointerup', { pointerId: 1 });
+        $(trigger).trigger('click');
+        assert.strictEqual(button.attrs['aria-expanded'], 'false');
+
+        $(trigger).trigger('click');
+        assert.strictEqual(button.attrs['aria-expanded'], 'true');
+    });
+
 });

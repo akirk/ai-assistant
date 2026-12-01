@@ -10,6 +10,7 @@ if (!defined('ABSPATH')) {
  */
 class Assistant_Themes {
     public const OPTION = 'ai_assistant_theme';
+    public const USER_META = 'ai_assistant_theme';
     public const DEFAULT_THEME = 'admin-classic';
 
     /**
@@ -18,6 +19,16 @@ class Assistant_Themes {
     private ?array $themes = null;
 
     public function get_current_theme_id(): string {
+        $user_id = get_current_user_id();
+        $theme_id = $user_id ? (string) get_user_meta($user_id, self::USER_META, true) : '';
+        if ($theme_id !== '' && $this->theme_exists($theme_id)) {
+            return $theme_id;
+        }
+
+        return $this->get_site_theme_id();
+    }
+
+    public function get_site_theme_id(): string {
         $theme_id = sanitize_key((string) get_option(self::OPTION, self::DEFAULT_THEME));
 
         if (!$this->theme_exists($theme_id)) {
