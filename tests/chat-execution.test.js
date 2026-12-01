@@ -1975,3 +1975,28 @@ describe('REST API descriptions and results', function() {
         assert.strictEqual(result.view_url, 'http://example.test/?p=123');
     });
 });
+
+describe('read-only conversation inspection', function() {
+    it('rejects direct tool execution before any tool can run', async function() {
+        const assistant = loadExecutionMixin();
+        assistant.conversationReadOnly = true;
+        await assert.rejects(
+            assistant.executeSingleTool({ id: 'write-1', name: 'write_file', arguments: { path: 'example.php', content: 'changed' } }),
+            /This conversation is read-only/
+        );
+    });
+
+    it('does not resume pending tool calls from another authors saved conversation', function() {
+        let executed = false;
+        const assistant = createAssistant({
+            conversationReadOnly: true,
+            autoApproveMode: true,
+            executeTools() { executed = true; }
+        });
+        assistant.processToolCalls([
+            { id: 'write-1', name: 'write_file', arguments: { path: 'example.php', content: 'changed' } }
+        ], 'openai');
+        assert.strictEqual(executed, false);
+        assert.strictEqual(assistant.pendingActions.length, 0);
+    });
+});

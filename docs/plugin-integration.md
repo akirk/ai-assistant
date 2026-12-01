@@ -442,3 +442,5 @@ add_filter('ai_assistant_conversations_user_switcher_enabled', function ($enable
 ```
 
 A complete MU-plugin example is provided in `examples/conversation-user-switcher.php`. Copy it to `wp-content/mu-plugins/` to activate it. Other administrators retain access to conversations without the selector.
+
+Opening another author’s conversation also selects that author in the selector and refreshes the sidebar. A persistent owner/read-only notice identifies the view. Read-only inspection hides the composer, New Chat, and edit/retry/title-change actions; unfinished saved tool calls are not resumed. “Back to my conversations” returns to the logged-in user’s list. The author selector never changes the authenticated user or the author of new conversations.

@@ -113,6 +113,7 @@
         },
 
         handleContextFiles: function(fileList) {
+            if (this.conversationReadOnly) return;
             var self = this;
             var files = Array.prototype.slice.call(fileList || []);
 

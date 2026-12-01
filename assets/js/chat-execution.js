@@ -30,6 +30,7 @@
         },
 
         processToolCalls: function(toolCalls, provider, stopReason) {
+            if (this.conversationReadOnly) return;
             var self = this;
             var destructiveTools = this.getDestructiveTools();
 
@@ -235,6 +236,7 @@
         },
 
         executeTools: function(toolCalls, provider) {
+            if (this.conversationReadOnly) return;
             var self = this;
             var promises = toolCalls.map(function(tc) {
                 self.setToolCardState(tc.id, 'executing');
@@ -1031,6 +1033,7 @@
         },
 
         executeSingleTool: function(toolCall, provider) {
+            if (this.conversationReadOnly) return Promise.reject(new Error('This conversation is read-only.'));
             var toolName = toolCall.name || toolCall.tool;
 
             if (this.getReusableToolResult) {

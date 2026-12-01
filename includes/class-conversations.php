@@ -1630,6 +1630,8 @@ class Conversations {
         wp_send_json_success([
             'conversation_id' => $conversation_id,
             'read_only' => !self::can_access_author($post->post_author, true),
+            'author_id' => (int) $post->post_author,
+            'author_name' => get_the_author_meta('display_name', $post->post_author),
             'title' => $post->post_title,
             'messages_base64' => $post->post_content ?: '',
             'summary' => $post->post_excerpt ?: '',

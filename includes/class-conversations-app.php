@@ -84,17 +84,22 @@ class Conversations_App {
                         </button>
                     </div>
                     <?php if (!empty($args['enable_user_switcher']) && current_user_can('manage_options')) : ?>
-                        <div class="ai-sidebar-user-switcher" style="padding: 0 12px 12px;">
-                            <label for="ai-conversation-author"><?php esc_html_e('Conversations by', 'ai-assistant'); ?></label>
+                        <div class="ai-sidebar-user-switcher">
+                            <label class="ai-conversation-author-label" for="ai-conversation-author"><?php esc_html_e('Conversations by', 'ai-assistant'); ?></label>
+                            <div class="ai-conversation-author-control">
+                            <span class="dashicons dashicons-admin-users" aria-hidden="true"></span>
                             <?php wp_dropdown_users([
                                 'name' => 'ai-conversation-author',
                                 'id' => 'ai-conversation-author',
                                 'selected' => get_current_user_id(),
                                 'orderby' => 'display_name',
-                                'class' => 'widefat',
+                                'class' => 'ai-conversation-author-select',
                             ]); ?>
+                            <span class="dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span>
+                            </div>
                         </div>
                     <?php endif; ?>
+                    <button type="button" id="ai-assistant-back-to-mine" class="ai-back-to-mine" hidden><?php esc_html_e('Back to my conversations', 'ai-assistant'); ?></button>
                     <div class="ai-sidebar-conversations" id="ai-sidebar-conversations">
                         <div class="ai-sidebar-loading"><?php esc_html_e('Loading...', 'ai-assistant'); ?></div>
                     </div>
@@ -128,6 +133,7 @@ class Conversations_App {
                         </div>
                     </div>
                     <div class="ai-assistant-chat-container">
+                        <div class="ai-conversation-readonly-notice" role="status" hidden></div>
                         <div id="ai-assistant-messages"></div>
                         <div class="ai-assistant-drop-zone" aria-hidden="true">
                             <div class="ai-assistant-drop-zone-inner"><?php esc_html_e('Drop files to attach', 'ai-assistant'); ?></div>
