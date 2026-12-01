@@ -620,7 +620,7 @@
                 this.markConversationInteracted();
             }
 
-            if (this.isFullPage) {
+            if (this.isFullPage || this.conversationReadOnly) {
                 this.startNewChat();
                 return;
             }
