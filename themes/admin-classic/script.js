@@ -159,6 +159,8 @@
                             settingsLink() +
                         '</div>' +
                     '</div>' +
+                    '<button type="button" id="ai-assistant-back-to-mine" class="ai-back-to-mine" hidden>Back to my conversations</button>' +
+                    '<div class="ai-conversation-readonly-notice" role="status" hidden></div>' +
                     '<div id="ai-assistant-messages"></div>' +
                     '<div class="ai-assistant-drop-zone" aria-hidden="true">' +
                         '<div class="ai-assistant-drop-zone-inner">' + escapeHtml(text('dropFiles', 'Drop files to attach')) + '</div>' +

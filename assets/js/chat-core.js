@@ -174,6 +174,13 @@
                 self.close();
             });
 
+            $(document).on('click', '#ai-assistant-back-to-mine', function(e) {
+                e.preventDefault();
+                self.startNewChat();
+                self.loadSidebarConversations();
+                self.loadMostRecentConversation();
+            });
+
             $(document).on('click', '#ai-assistant-send', function(e) {
                 e.preventDefault();
                 self.sendMessage();
@@ -424,7 +431,7 @@
 
             $(document).on('click', '.ai-action-retry', function(e) {
                 e.preventDefault();
-                if (self.isLoading) return;
+                if (self.isLoading || self.conversationReadOnly) return;
                 var $message = $(this).closest('.ai-message');
                 var content = $message.attr('data-raw-content');
                 self.truncateFromUserMessage(content, $message.attr('data-message-timestamp'));
@@ -439,7 +446,7 @@
 
             $(document).on('click', '.ai-action-edit', function(e) {
                 e.preventDefault();
-                if (self.isLoading) return;
+                if (self.isLoading || self.conversationReadOnly) return;
                 var $message = $(this).closest('.ai-message');
                 var content = $message.attr('data-raw-content');
                 self.truncateFromUserMessage(content, $message.attr('data-message-timestamp'));
@@ -841,6 +848,7 @@
         },
 
         canSendToConversation: function() {
+            if (this.conversationReadOnly) return false;
             var provider = !this.pendingNewChat && this.conversationProvider;
             return !!(provider && this._isProviderAvailable(provider)) || this.isProviderConfigured();
         },
@@ -856,7 +864,8 @@
             var isQueueing = this.shouldQueueUserMessage && this.shouldQueueUserMessage();
             var providerAvailable = this.canSendToConversation();
             var reasons = [];
-            if (!providerAvailable) reasons.push('No available AI provider (credentials, models, or browser availability check required).');
+            if (this.conversationReadOnly) reasons.push('This conversation belongs to another user and is read-only.');
+            else if (!providerAvailable) reasons.push('No available AI provider (credentials, models, or browser availability check required).');
             if (this.isUploadingFiles) reasons.push('Attached files are still being read.');
             var diagnostic = {
                 reasons: reasons,
@@ -1423,6 +1432,7 @@
         },
 
         truncateFromUserMessage: function(content, timestamp) {
+            if (this.conversationReadOnly) return;
             // Find the selected user message and truncate everything from there.
             var msgIndex = -1;
             timestamp = parseInt(timestamp, 10);
@@ -1458,6 +1468,7 @@
         },
 
         retryLastUserMessage: function($sourceMessage) {
+            if (this.conversationReadOnly) return;
             if (this.isLoading) {
                 return;
             }

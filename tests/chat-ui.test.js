@@ -2159,3 +2159,16 @@ describe('AI changes links', function() {
         assert.doesNotMatch(rawHtml, /&amp;amp;/);
     });
 });
+
+describe('read-only conversation actions', function() {
+    it('keeps copying available while removing edit, retry, and error retry controls', function() {
+        const assistant = loadUiMixin();
+        assistant.escapeAttribute = String;
+        assistant.conversationReadOnly = true;
+        const actions = assistant.getUserMessageActions();
+        assert.ok(actions.includes('ai-action-copy'));
+        assert.ok(!actions.includes('ai-action-edit'));
+        assert.ok(!actions.includes('ai-action-retry'));
+        assert.strictEqual(assistant.getRetryErrorActions(), '');
+    });
+});

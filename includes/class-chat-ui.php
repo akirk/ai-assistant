@@ -47,6 +47,12 @@ class Chat_UI {
             ['wp-codemirror'],
             $this->get_theme_asset_version('style.css')
         );
+        wp_enqueue_style(
+            'ai-assistant-conversations',
+            AI_ASSISTANT_PLUGIN_URL . 'assets/css/conversations.css',
+            ['ai-assistant-theme-' . $this->get_current_theme_id()],
+            $this->get_plugin_asset_version('assets/css/conversations.css')
+        );
         wp_add_inline_style(
             'ai-assistant-theme-' . $this->get_current_theme_id(),
             $this->get_color_css()
@@ -282,6 +288,7 @@ class Chat_UI {
 
         return [
             'ajaxUrl' => admin_url('admin-ajax.php'),
+            'currentUserId' => get_current_user_id(),
             'nonce' => wp_create_nonce('ai_assistant_chat'),
             'fileToolsUrl' => apply_filters('ai_assistant_file_tools_url', ''),
             'fileToolsToken' => apply_filters('ai_assistant_file_tools_token', ''),
@@ -866,6 +873,11 @@ class Chat_UI {
                     'id' => 'ai-assistant-theme-' . $this->get_current_theme_id() . '-css',
                     'href' => $this->get_theme_asset_url('style.css'),
                     'version' => $this->get_theme_asset_version('style.css'),
+                ],
+                [
+                    'id' => 'ai-assistant-conversations-css',
+                    'href' => AI_ASSISTANT_PLUGIN_URL . 'assets/css/conversations.css',
+                    'version' => $this->get_plugin_asset_version('assets/css/conversations.css'),
                 ],
             ],
             'inlineStyles' => [

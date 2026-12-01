@@ -18,6 +18,38 @@ class ConversationsTest extends TestCase {
         $this->conversations = new Conversations();
     }
 
+    public function test_only_administrators_can_access_another_authors_conversations(): void {
+        $previous_caps = $GLOBALS['wp_test_capabilities'];
+        try {
+            $GLOBALS['wp_test_capabilities']['edit_others_posts'] = true;
+            $GLOBALS['wp_test_capabilities']['manage_options'] = false;
+            $this->assertTrue(Conversations::can_access_author(get_current_user_id()));
+            $this->assertFalse(Conversations::can_access_author(get_current_user_id() + 1));
+
+            $GLOBALS['wp_test_capabilities']['manage_options'] = true;
+            $this->assertTrue(Conversations::can_access_author(get_current_user_id() + 1));
+            $this->assertFalse(Conversations::can_access_author(get_current_user_id() + 1, true));
+            $this->assertTrue(Conversations::can_access_author(get_current_user_id(), true));
+        } finally {
+            $GLOBALS['wp_test_capabilities'] = $previous_caps;
+        }
+    }
+
+    public function test_conversation_lists_default_to_self_even_for_administrators(): void {
+        $previous_caps = $GLOBALS['wp_test_capabilities'];
+        $other_author = get_current_user_id() + 1;
+        try {
+            $GLOBALS['wp_test_capabilities']['manage_options'] = true;
+            $this->assertSame(get_current_user_id(), Conversations::get_list_author_id());
+            $this->assertSame($other_author, Conversations::get_list_author_id($other_author));
+            $this->assertSame(get_current_user_id(), Conversations::get_list_author_id($other_author, true));
+            $GLOBALS['wp_test_capabilities']['manage_options'] = false;
+            $this->assertSame(get_current_user_id(), Conversations::get_list_author_id($other_author));
+        } finally {
+            $GLOBALS['wp_test_capabilities'] = $previous_caps;
+        }
+    }
+
     public function test_provider_request_preserves_exact_json_and_rejects_invalid_envelopes(): void {
         $method = new \ReflectionMethod(Conversations::class, 'validate_provider_request_json');
         $payload = '{"messages":[{"content":"A \\"quote\\" and \\n"}],"parameters":{}}';

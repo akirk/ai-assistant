@@ -545,6 +545,7 @@
         },
 
         callLLM: async function() {
+            if (this.conversationReadOnly) return;
             this.buildSystemPrompt();
 
             var provider = this.conversationProvider || this.getProvider();

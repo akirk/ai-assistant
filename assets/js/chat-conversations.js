@@ -314,6 +314,7 @@
         },
 
         shouldOfferStandaloneContinuation: function() {
+            if (this.conversationReadOnly) return false;
             var offeredConversationId = parseInt(this.standaloneContinuationOfferConversationId, 10) || 0;
             var currentConversationId = parseInt(this.conversationId, 10) || 0;
 
@@ -378,6 +379,7 @@
         },
 
         showPreviousConversationAvailableSuggestion: function(previous) {
+            if (this.conversationReadOnly) return;
             previous = previous || {};
             this.previousAvailableConversation = {
                 id: parseInt(previous.id, 10) || 0,
@@ -422,6 +424,10 @@
         },
 
         updateAreaChangeSuggestion: function() {
+            if (this.conversationReadOnly) {
+                this.hideAreaChangeSuggestion();
+                return;
+            }
             var current = this.getCurrentUrlComponent();
             var isContinuationOffer = this.shouldOfferStandaloneContinuation();
 
@@ -620,7 +626,7 @@
                 this.markConversationInteracted();
             }
 
-            if (this.isFullPage) {
+            if (this.isFullPage || this.conversationReadOnly) {
                 this.startNewChat();
                 return;
             }
@@ -661,6 +667,13 @@
                 this.showToolApprovalModal();
             }
             this.conversationId = 0;
+            this.conversationReadOnly = !!options.readOnly;
+            this.conversationAuthorName = options.authorName || '';
+            if (!this.conversationReadOnly && aiAssistantConfig.currentUserId) {
+                $('#ai-conversation-author').val(String(aiAssistantConfig.currentUserId));
+            }
+            if (this.updateConversationReadOnlyUI) this.updateConversationReadOnlyUI();
+            $('#ai-assistant-input').prop('disabled', this.conversationReadOnly).attr('placeholder', __('Ask me anything about your WordPress site...', 'ai-assistant'));
             this.conversationTitle = '';
             this.conversationProvider = this.getProvider();
             this.conversationModel = this.getModel();
@@ -784,6 +797,11 @@
                 if (typeof callback === 'function') {
                     callback(success, response);
                 }
+            }
+
+            if (this.conversationReadOnly) {
+                finishCallback(false, null);
+                return;
             }
 
             var messagesForSave = this.getMessagesForSave();
@@ -965,6 +983,12 @@
                         self.titleGenerationAttempted = !!response.data.title && !self.conversationTitleIsPlaceholder;
                         self.titleGenerationToken++;
                         self.conversationId = response.data.conversation_id;
+                        self.conversationReadOnly = !!response.data.read_only;
+                        self.conversationAuthorName = response.data.author_name || '';
+                        self.syncConversationAuthorView(response.data.author_id);
+                        if (self.updateConversationReadOnlyUI) self.updateConversationReadOnlyUI();
+                        $('#ai-assistant-input').prop('disabled', self.conversationReadOnly).attr('placeholder',
+                            self.conversationReadOnly ? __('This conversation belongs to another user and is read-only.', 'ai-assistant') : __('Ask me anything about your WordPress site...', 'ai-assistant'));
                         self.conversationTitle = response.data.title;
                         self.standaloneContinuationOfferConversationId = (
                             options.offerStandaloneContinuation &&
@@ -1049,6 +1073,7 @@
                 type: 'POST',
                 data: {
                     action: 'ai_assistant_list_conversations',
+                    own_only: 1,
                     _wpnonce: aiAssistantConfig.nonce
                 },
                 success: function(response) {
@@ -1258,23 +1283,49 @@
             this.startConversationExportDownload(this.buildConversationExportUrl(format, includeToolCalls, conversationId));
         },
 
+        syncConversationAuthorView: function(authorId) {
+            var $select = $('#ai-conversation-author');
+            if ($select.length && authorId && String($select.val()) !== String(authorId)) {
+                $select.val(String(authorId));
+                this.loadSidebarConversations();
+            }
+        },
+
         // Sidebar management
-        loadSidebarConversations: function() {
+        loadSidebarConversations: function(options) {
             var self = this;
+            options = options || {};
             var $container = $('#ai-sidebar-conversations');
 
             if ($container.length === 0) return;
 
+            $('#ai-conversation-author').off('change.aiAssistant').on('change.aiAssistant', function() {
+                var $select = $('#ai-conversation-author');
+                self.startNewChat({
+                    readOnly: String($select.val()) !== String(aiAssistantConfig.currentUserId),
+                    authorName: $select.find('option:selected').text()
+                });
+                self.loadSidebarConversations({ switchAuthor: true });
+            });
+
+            var requestedAuthor = $('#ai-conversation-author').val() || 0;
             $.ajax({
                 url: aiAssistantConfig.ajaxUrl,
                 type: 'POST',
                 data: {
                     action: 'ai_assistant_list_conversations',
-                    _wpnonce: aiAssistantConfig.nonce
+                    _wpnonce: aiAssistantConfig.nonce,
+                    author_id: requestedAuthor
                 },
                 success: function(response) {
+                    if (String($('#ai-conversation-author').val() || 0) !== String(requestedAuthor)) return;
                     if (response.success && response.data.conversations) {
                         self.renderSidebarConversations(response.data.conversations);
+                        if (options.switchAuthor) {
+                            if (response.data.conversations.length > 0) {
+                                self.loadConversation(response.data.conversations[0].id);
+                            }
+                        }
                     } else {
                         $container.html('<div class="ai-sidebar-empty">' + self.escapeHtml(__('No conversations yet', 'ai-assistant')) + '</div>');
                     }
@@ -1334,9 +1385,11 @@
             conversations.forEach(function(conv) {
                 var activeClass = conv.id === self.conversationId ? ' active' : '';
                 var title = conv.title || '';
-                html += '<div class="ai-conv-item' + activeClass + '" data-id="' + conv.id + '">';
+                html += '<div class="ai-conv-item' + activeClass + '" data-id="' + conv.id + '" data-read-only="' + (conv.read_only ? '1' : '0') + '">';
                 html += '<div class="ai-conv-item-title" title="' + self.escapeAttribute(title) + '">' + self.escapeHtml(title) + '</div>';
-                html += '<button type="button" class="ai-conv-item-delete" data-id="' + conv.id + '" title="' + self.escapeAttribute(__('Delete', 'ai-assistant')) + '">&times;</button>';
+                if (!conv.read_only) {
+                    html += '<button type="button" class="ai-conv-item-delete" data-id="' + conv.id + '" title="' + self.escapeAttribute(__('Delete', 'ai-assistant')) + '">&times;</button>';
+                }
                 html += '</div>';
             });
             return html;
@@ -1380,7 +1433,9 @@
                             html += '<div class="ai-conversation-item-meta">' + self.escapeHtml(sprintf(_n('%d message', '%d messages', conv.message_count, 'ai-assistant'), conv.message_count)) + ' &bull; ' + self.escapeHtml(conv.date) + '</div>';
                             html += '<div class="ai-conversation-item-actions">';
                             html += '<button class="button button-primary button-small ai-conversation-load" data-id="' + conv.id + '">' + self.escapeHtml(__('Load', 'ai-assistant')) + '</button>';
-                            html += '<button class="button button-small ai-conversation-delete" data-id="' + conv.id + '">' + self.escapeHtml(__('Delete', 'ai-assistant')) + '</button>';
+                            if (!conv.read_only) {
+                                html += '<button class="button button-small ai-conversation-delete" data-id="' + conv.id + '">' + self.escapeHtml(__('Delete', 'ai-assistant')) + '</button>';
+                            }
                             html += '</div>';
                             html += '</div>';
                         });
@@ -1469,7 +1524,7 @@
         startConversationRename: function($item) {
             var self = this;
 
-            if (!$item || !$item.length) {
+            if (!$item || !$item.length || $item.attr('data-read-only') === '1') {
                 return;
             }
 
@@ -1537,7 +1592,7 @@
             return $menu;
         },
 
-        renderConversationItemMenu: function($menu) {
+        renderConversationItemMenu: function($menu, readOnly) {
             var self = this;
             var formats = this.getConversationExportFormats();
             var html =
@@ -1549,6 +1604,8 @@
                     '<span class="dashicons dashicons-update" aria-hidden="true"></span>' +
                     '<span>Regenerate title</span>' +
                 '</button>';
+
+            if (readOnly) html = '';
 
             if (formats.length > 0) {
                 html += '<div class="ai-conv-context-separator" role="separator"></div>';
@@ -1580,7 +1637,7 @@
             }
 
             var $menu = this.ensureConversationItemMenu();
-            this.renderConversationItemMenu($menu);
+            this.renderConversationItemMenu($menu, $item.attr('data-read-only') === '1');
             var left = event.pageX;
             var top = event.pageY;
 
@@ -1617,6 +1674,8 @@
             if (!conversationId || !$item.length) {
                 return;
             }
+
+            if ($item.attr('data-read-only') === '1' && (action === 'rename' || action === 'regenerate')) return;
 
             if (action === 'rename') {
                 this.startConversationRename($item);
@@ -2198,6 +2257,7 @@
         },
 
         manualSummarizeConversation: function() {
+            if (this.conversationReadOnly) return;
             var self = this;
 
             if (!this.conversationId || this.conversationId <= 0) {

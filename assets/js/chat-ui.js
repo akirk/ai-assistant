@@ -211,6 +211,24 @@
                 '">' + this.escapeHtml(label) + '</span>';
         },
 
+        updateConversationReadOnlyUI: function() {
+            var readOnly = !!this.conversationReadOnly;
+            var $containers = $('.ai-assistant-chat-container, .ai-chat-main-header');
+            if (readOnly) $containers.addClass('ai-conversation-readonly');
+            else $containers.removeClass('ai-conversation-readonly');
+            $('.ai-conversation-readonly-notice')
+                .text(readOnly ? sprintf(__('Conversation by %s · Read-only', 'ai-assistant'), this.conversationAuthorName || __('another user', 'ai-assistant')) : '')
+                .prop('hidden', !readOnly);
+            $('#ai-assistant-attach, #ai-assistant-file-input').prop('disabled', readOnly);
+            if (readOnly && this.hideAreaChangeSuggestion) this.hideAreaChangeSuggestion();
+            $('#ai-assistant-back-to-mine').prop('hidden', !readOnly);
+            $('.ai-assistant-input-area, #ai-assistant-new-chat').prop('hidden', readOnly).each(function() {
+                // Floating themes use display: grid !important; hide the composer regardless of theme.
+                if (readOnly) this.style.setProperty('display', 'none', 'important');
+                else this.style.removeProperty('display');
+            });
+        },
+
         getMessageActions: function(timestamp) {
             return '<div class="ai-message-actions">' +
                 '<button type="button" class="ai-action-btn ai-action-copy" title="' + this.escapeAttribute(__('Copy', 'ai-assistant')) + '">' +
@@ -224,6 +242,7 @@
         },
 
         getUserMessageActions: function(timestamp) {
+            if (this.conversationReadOnly) return this.getMessageActions(timestamp);
             return '<div class="ai-message-actions">' +
                 this.getMessageTimestampHtml(timestamp) +
                 '<button type="button" class="ai-action-btn ai-action-copy" title="' + this.escapeAttribute(__('Copy', 'ai-assistant')) + '">' +
@@ -239,6 +258,7 @@
         },
 
         getRetryErrorActions: function() {
+            if (this.conversationReadOnly) return '';
             return '<div class="ai-message-actions ai-message-error-actions">' +
                 '<button type="button" class="ai-action-btn ai-action-retry-last" title="' + this.escapeAttribute(__('Retry last message', 'ai-assistant')) + '">' +
                 '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M23 20v-6h-6"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15"/></svg>' +
@@ -250,7 +270,7 @@
             var $messages = $('#ai-assistant-messages');
             $messages.find('.ai-action-summarize').hide();
             var $lastAssistant = $messages.find('.ai-message-assistant').last();
-            if ($lastAssistant.length && this.conversationId && this.conversationId > 0) {
+            if (!this.conversationReadOnly && $lastAssistant.length && this.conversationId && this.conversationId > 0) {
                 $lastAssistant.find('.ai-action-summarize').show();
             }
         },
@@ -2271,7 +2291,7 @@
             if (!model) return;
 
             var options = this.getModelInfoOptions(provider, model);
-            var selectionLocked = this.isModelSelectionLocked && this.isModelSelectionLocked();
+            var selectionLocked = this.conversationReadOnly || (this.isModelSelectionLocked && this.isModelSelectionLocked());
             $line.append(' (');
 
             if (options.length > 1 && this.selectModelForCurrentChat && !selectionLocked) {
@@ -2331,6 +2351,10 @@
 
         addModelInfoMessage: function(provider, model) {
             var providerName = this.getProviderName(provider);
+            if (this.conversationReadOnly) {
+                this.addMessage('system', sprintf(__('Saved conversation with %s', 'ai-assistant'), providerName), 'ai-model-info');
+                return;
+            }
             this.addMessage('system', sprintf(__('You\'re chatting with **%s**', 'ai-assistant'), providerName), 'ai-model-info');
 
             var $message = $('#ai-assistant-messages .ai-model-info').last();
@@ -2378,6 +2402,7 @@
         },
 
         loadWelcomeMessage: function() {
+            if (this.conversationReadOnly) return;
             if (this.hasUncheckedBrowserProviderStatuses && this.hasUncheckedBrowserProviderStatuses()) {
                 var self = this;
                 var wasPendingNewChat = this.pendingNewChat;
@@ -2523,6 +2548,10 @@
         },
 
         loadConversationWelcome: function(provider, model) {
+            if (this.conversationReadOnly) {
+                if (provider) this.addModelInfoMessage(provider, model);
+                return;
+            }
             this.addMessage('assistant', this.buildWelcomeMessage(), 'ai-welcome-message');
             // Only show model info if the conversation has it saved
             if (provider) {
@@ -2664,7 +2693,7 @@
             flushToolUseGroup();
 
             // Process pending tool calls through normal flow
-            if (pendingToolCalls.length > 0) {
+            if (!this.conversationReadOnly && pendingToolCalls.length > 0) {
                 var provider = this.conversationProvider || this.getProvider();
                 this.streamComplete = true;
                 this.executingToolCount = 0;

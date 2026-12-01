@@ -39,7 +39,9 @@ function createJQuery(input, options) {
             length: 1,
             val(value) {
                 if (selector !== '#ai-assistant-input') {
-                    return arguments.length === 0 ? undefined : this;
+                    if (arguments.length === 0) return state.value;
+                    state.value = value;
+                    return this;
                 }
 
                 if (arguments.length === 0) {
@@ -837,6 +839,7 @@ describe('loading recent conversations', function() {
         assistant.loadMostRecentConversation();
 
         assert.strictEqual(request.data.action, 'ai_assistant_list_conversations');
+        assert.strictEqual(request.data.own_only, 1);
         assert.notStrictEqual(jQuery('#ai-assistant-messages').css('visibility'), 'hidden');
     });
 
@@ -1048,5 +1051,24 @@ describe('translated conversation controls', function() {
         const html = assistant.renderConversationGroup([{ id: 1, title: 'Example' }]);
         assert.match(html, /title="Löschen &quot;jetzt&quot;"/);
         assert.deepEqual(calls, [['Delete', 'ai-assistant']]);
+    });
+});
+
+
+describe('conversation author view', function() {
+    it('selects the opened conversation owner and refreshes the sidebar once', function() {
+        const { assistant, jQuery } = loadConversationMixin();
+        jQuery('#ai-conversation-author').val('2');
+        let refreshes = 0;
+        let requestedAuthor;
+        assistant.loadSidebarConversations = function() {
+            refreshes++;
+            requestedAuthor = jQuery('#ai-conversation-author').val();
+        };
+        assistant.syncConversationAuthorView(8);
+        assert.strictEqual(jQuery('#ai-conversation-author').val(), '8');
+        assert.strictEqual(requestedAuthor, '8');
+        assistant.syncConversationAuthorView(8);
+        assert.strictEqual(refreshes, 1);
     });
 });
