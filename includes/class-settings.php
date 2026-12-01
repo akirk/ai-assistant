@@ -23,6 +23,7 @@ class Settings {
         add_action('wp_ajax_ai_assistant_toggle_auto_approve_ability', [$this, 'ajax_toggle_auto_approve_ability']);
         add_action('wp_ajax_ai_assistant_toggle_auto_approve_rest_api', [$this, 'ajax_toggle_auto_approve_rest_api']);
         add_action('wp_ajax_ai_assistant_sample_readonly_ability', [$this, 'ajax_sample_readonly_ability']);
+        add_action('wp_ajax_ai_assistant_set_user_theme', [$this, 'ajax_set_user_theme']);
         add_action('admin_post_ai_assistant_switch_theme', [$this, 'handle_switch_assistant_theme']);
         add_action('show_user_profile', [$this, 'render_profile_theme']);
         add_action('edit_user_profile', [$this, 'render_profile_theme']);
@@ -628,6 +629,25 @@ class Settings {
         } elseif ($this->get_assistant_themes()->theme_exists($theme_id)) {
             update_user_meta($user_id, Assistant_Themes::USER_META, $theme_id);
         }
+    }
+
+    public function ajax_set_user_theme(): void {
+        check_ajax_referer('ai_assistant_chat', '_wpnonce');
+        if (!get_current_user_id() || !current_user_can('read')) {
+            wp_send_json_error(['message' => __('Permission denied.', 'ai-assistant')], 403);
+            return;
+        }
+        $theme_id = isset($_POST['theme']) && is_string($_POST['theme'])
+            ? sanitize_key(wp_unslash($_POST['theme'])) : '';
+        if ($theme_id === 'default') {
+            delete_user_meta(get_current_user_id(), Assistant_Themes::USER_META);
+        } elseif ($theme_id !== '' && $this->get_assistant_themes()->theme_exists($theme_id)) {
+            update_user_meta(get_current_user_id(), Assistant_Themes::USER_META, $theme_id);
+        } else {
+            wp_send_json_error(['message' => __('Unknown assistant theme.', 'ai-assistant')], 400);
+            return;
+        }
+        wp_send_json_success();
     }
 
     public function handle_switch_assistant_theme(): void {
