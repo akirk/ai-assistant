@@ -432,6 +432,10 @@ function createHarness(useCoreScreenMeta, bootstrapOverrides, assistantOverrides
         panel.htmlContent = '<div id="ai-assistant-wrap" class="hidden"><textarea id="ai-assistant-input"></textarea></div>';
         append(wrap, panel);
 
+        if (html.indexOf('id="ai-assistant-sidebar-resize"') !== -1) {
+            append(panel, register(new FakeElement('ai-assistant-sidebar-resize')));
+        }
+
         const assistantWrap = register(new FakeElement('ai-assistant-wrap'));
         assistantWrap.classes.add('hidden');
         append(panel, assistantWrap);
@@ -923,6 +927,27 @@ describe('chat bootstrap screen-meta latch', function() {
 
         $(trigger).trigger('click');
         assert.strictEqual(button.attrs['aria-expanded'], 'true');
+    });
+
+    it('resizes the sidebar from its left edge and supports keyboard adjustments', function() {
+        const harness = createHarness(false, {
+            theme: { id: 'sidebar', placement: 'standalone' }
+        });
+        const $ = harness.context.jQuery;
+        const handle = harness.elements['ai-assistant-sidebar-resize'];
+        const body = $('body')[0];
+
+        $(handle).trigger('pointerdown', { button: 0, clientX: 584, pointerId: 1 });
+        $(harness.context.document).trigger('pointermove', { clientX: 484, pointerId: 1 });
+        assert.strictEqual(body.styles['--ai-assistant-sidebar-width'], '540px');
+        $(harness.context.document).trigger('pointermove', { clientX: 2000, pointerId: 1 });
+        assert.strictEqual(body.styles['--ai-assistant-sidebar-width'], '320px');
+        $(harness.context.document).trigger('pointerup', { pointerId: 1 });
+        assert.strictEqual($('body').hasClass('ai-assistant-sidebar-resizing'), false);
+
+        $(handle).trigger('keydown', { key: 'ArrowLeft' });
+        assert.strictEqual(body.styles['--ai-assistant-sidebar-width'], '340px');
+        assert.strictEqual(handle.attrs['aria-valuenow'], '340');
     });
 
 });
