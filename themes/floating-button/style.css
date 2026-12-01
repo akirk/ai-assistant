@@ -173,8 +173,45 @@ body.wp-app-body.ai-assistant-app-body .ai-assistant-page.ai-assistant-theme-flo
 
 .ai-assistant-page.ai-assistant-theme-floating-button .ai-chat-main #ai-assistant-messages {
     background: #fff !important;
-    gap: 18px !important;
-    padding: 24px 28px !important;
+    gap: 24px !important;
+    padding: 24px max(24px, calc((100% - 850px) / 2)) !important;
+}
+
+/* Keep introductory content out of an active conversation, including loaded chats. */
+.ai-assistant-page.ai-assistant-theme-floating-button #ai-assistant-messages:has(.ai-message-user):not(.ai-pending-new-chat) > :is(.ai-welcome-message, .ai-model-note) {
+    display: none !important;
+}
+
+/* Hover controls share the inter-message space instead of adding an empty row. */
+@media (hover: hover) and (pointer: fine) {
+    .ai-assistant-page.ai-assistant-theme-floating-button .ai-chat-main .ai-message {
+        position: relative !important;
+    }
+
+    .ai-assistant-page.ai-assistant-theme-floating-button .ai-chat-main .ai-message-actions {
+        position: absolute !important;
+        top: 100% !important;
+        left: 0 !important;
+        padding-top: 3px !important;
+        z-index: 1 !important;
+    }
+
+    .ai-assistant-page.ai-assistant-theme-floating-button .ai-chat-main .ai-message-user .ai-message-actions {
+        left: auto !important;
+        right: 0 !important;
+    }
+}
+
+@media (hover: none), (pointer: coarse) {
+    .ai-assistant-page.ai-assistant-theme-floating-button .ai-chat-main .ai-message-actions {
+        opacity: 1 !important;
+        visibility: visible !important;
+    }
+}
+
+.ai-assistant-page.ai-assistant-theme-floating-button .ai-chat-main .ai-tool-cards-group {
+    margin: -6px 0 !important;
+    flex-shrink: 0;
 }
 
 body.wp-admin .ai-assistant-page.ai-assistant-theme-floating-button .ai-chat-layout,
@@ -310,7 +347,10 @@ body.wp-admin .ai-assistant-page.ai-assistant-theme-floating-button .ai-chat-mai
     gap: 8px !important;
     grid-template-columns: 36px minmax(0, 1fr) auto !important;
     left: auto !important;
-    margin: 0 24px 20px !important;
+    box-sizing: border-box !important;
+    margin: 0 auto 20px !important;
+    width: calc(100% - 48px) !important;
+    max-width: 850px !important;
     min-height: 92px !important;
     padding: 14px !important;
     position: relative !important;
@@ -333,7 +373,7 @@ body.wp-admin .ai-assistant-page.ai-assistant-theme-floating-button .ai-chat-mai
     grid-row: 1 !important;
     height: auto !important;
     line-height: 1.45 !important;
-    min-height: 62px !important;
+    min-height: 44px !important;
     min-width: 0 !important;
     padding: 6px 2px !important;
     width: 100% !important;
@@ -669,5 +709,16 @@ body.ai-assistant-floating-button-moving .ai-assistant-standalone-trigger button
     .ai-assistant-standalone-wrap {
         bottom: auto !important;
         top: var(--ai-assistant-adminbar-offset, 0px) !important;
+    }
+}
+
+@media screen and (max-width: 600px) {
+    .ai-assistant-page.ai-assistant-theme-floating-button .ai-chat-main #ai-assistant-messages {
+        padding: 20px 16px !important;
+    }
+
+    .ai-assistant-page.ai-assistant-theme-floating-button .ai-chat-main .ai-assistant-input-area {
+        width: calc(100% - 32px) !important;
+        margin-bottom: 12px !important;
     }
 }
