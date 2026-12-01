@@ -19,14 +19,16 @@ class Conversations_App {
             return;
         }
 
+        $icon = \AI_Assistant::get_app_icon();
         $this->app = new \WpApp\WpApp(
             AI_ASSISTANT_PLUGIN_DIR . 'templates/conversations',
             self::URL_PATH,
             [
                 'app_name' => 'AI Assistant',
-                'app_icon' => 'dashicons-format-chat',
-                'app_icon_background' => 'linear-gradient(135deg, #8e2de2, #4a00e0)',
-                'app_icon_color' => '#fff',
+                'app_icon' => $icon['dashicon'],
+                'app_icon_background' => $icon['icon_background'],
+                'app_icon_color' => $icon['icon_color'],
+                'app_icon_shadow' => $icon['icon_shadow'],
                 'require_capability' => 'edit_posts',
                 'admin_bar_app_link' => false,
                 'my_apps' => false,
