@@ -125,6 +125,19 @@ final class AI_Assistant {
     }
 
     /**
+     * Get the shared app icon metadata.
+     */
+    public static function get_app_icon(): array {
+        return [
+            'dashicon' => 'dashicons-format-chat',
+            // Same tile as the WordPress/blueprints catalog entry.
+            'icon_background' => 'linear-gradient(135deg, #8e2de2, #4a00e0)',
+            'icon_color' => '#fff',
+            'icon_shadow' => true,
+        ];
+    }
+
+    /**
      * Register AI Assistant with the My Apps launcher.
      */
     public function register_my_apps_icon($apps) {
@@ -143,15 +156,10 @@ final class AI_Assistant {
             return $apps;
         }
 
-        $apps['ai-assistant'] = [
+        $apps['ai-assistant'] = array_merge(self::get_app_icon(), [
             'name' => __('AI Assistant', 'ai-assistant'),
-            'dashicon' => 'dashicons-format-chat',
-            // Same tile as the WordPress/blueprints catalog entry.
-            'icon_background' => 'linear-gradient(135deg, #8e2de2, #4a00e0)',
-            'icon_color' => '#fff',
-            'icon_shadow' => true,
             'url' => AI_Assistant\Conversations_App::get_url(),
-        ];
+        ]);
 
         return $apps;
     }
