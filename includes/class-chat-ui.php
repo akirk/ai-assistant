@@ -834,6 +834,7 @@ class Chat_UI {
             ],
             'strings' => [
                 'buttonText' => __('AI Assistant', 'ai-assistant'),
+                'close' => __('Close', 'ai-assistant'),
                 'title' => __('AI Assistant', 'ai-assistant'),
                 'newChat' => __('New Chat', 'ai-assistant'),
                 'history' => __('Conversations', 'ai-assistant'),

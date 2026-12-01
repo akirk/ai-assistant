@@ -24,6 +24,10 @@ class Settings {
         add_action('wp_ajax_ai_assistant_toggle_auto_approve_rest_api', [$this, 'ajax_toggle_auto_approve_rest_api']);
         add_action('wp_ajax_ai_assistant_sample_readonly_ability', [$this, 'ajax_sample_readonly_ability']);
         add_action('admin_post_ai_assistant_switch_theme', [$this, 'handle_switch_assistant_theme']);
+        add_action('show_user_profile', [$this, 'render_profile_theme']);
+        add_action('edit_user_profile', [$this, 'render_profile_theme']);
+        add_action('personal_options_update', [$this, 'save_profile_theme']);
+        add_action('edit_user_profile_update', [$this, 'save_profile_theme']);
         add_action('load-tools_page_ai-conversations', [$this, 'add_help_tabs']);
         add_action('load-settings_page_ai-assistant-settings', [$this, 'add_help_tabs']);
         add_filter('map_meta_cap', [$this, 'map_tool_cap'], 10, 3);
@@ -586,8 +590,48 @@ class Settings {
         ]);
     }
 
+    public function render_profile_theme(\WP_User $user): void {
+        $themes = $this->get_assistant_themes();
+        $selected_theme = (string) get_user_meta($user->ID, Assistant_Themes::USER_META, true);
+        ?>
+        <h2><?php esc_html_e('AI Assistant', 'ai-assistant'); ?></h2>
+        <table class="form-table" role="presentation">
+            <tr>
+                <th><label for="ai_assistant_profile_theme"><?php esc_html_e('Assistant Theme', 'ai-assistant'); ?></label></th>
+                <td>
+                    <?php wp_nonce_field('ai_assistant_profile_theme_' . $user->ID, 'ai_assistant_profile_theme_nonce'); ?>
+                    <select name="ai_assistant_profile_theme" id="ai_assistant_profile_theme">
+                        <option value=""><?php esc_html_e('Use site default', 'ai-assistant'); ?></option>
+                        <?php foreach ($themes->get_themes() as $theme_id => $theme) : ?>
+                            <option value="<?php echo esc_attr($theme_id); ?>" <?php selected($selected_theme, $theme_id); ?>><?php echo esc_html($theme['label']); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <p class="description"><?php esc_html_e('Choose how AI Assistant appears for you. This overrides the site theme setting.', 'ai-assistant'); ?></p>
+                </td>
+            </tr>
+        </table>
+        <?php
+    }
+
+    public function save_profile_theme(int $user_id): void {
+        if (!current_user_can('edit_user', $user_id)
+            || !isset($_POST['ai_assistant_profile_theme'], $_POST['ai_assistant_profile_theme_nonce'])
+            || !is_string($_POST['ai_assistant_profile_theme'])
+            || !is_string($_POST['ai_assistant_profile_theme_nonce'])
+            || !wp_verify_nonce(wp_unslash($_POST['ai_assistant_profile_theme_nonce']), 'ai_assistant_profile_theme_' . $user_id)) {
+            return;
+        }
+
+        $theme_id = sanitize_key(wp_unslash($_POST['ai_assistant_profile_theme']));
+        if ($theme_id === '') {
+            delete_user_meta($user_id, Assistant_Themes::USER_META);
+        } elseif ($this->get_assistant_themes()->theme_exists($theme_id)) {
+            update_user_meta($user_id, Assistant_Themes::USER_META, $theme_id);
+        }
+    }
+
     public function handle_switch_assistant_theme(): void {
-        if (!current_user_can('manage_options')) {
+        if (!get_current_user_id() || !current_user_can('read')) {
             wp_die(__('Sorry, you are not allowed to change AI Assistant settings.', 'ai-assistant'));
         }
 
@@ -596,7 +640,7 @@ class Settings {
 
         $themes = $this->get_assistant_themes();
         if ($theme_id !== '' && $themes->theme_exists($theme_id)) {
-            update_option(Assistant_Themes::OPTION, $theme_id);
+            update_user_meta(get_current_user_id(), Assistant_Themes::USER_META, $theme_id);
         }
 
         $redirect_to = function_exists('wp_get_referer') ? (string) wp_get_referer() : '';
@@ -2943,7 +2987,7 @@ class Settings {
      */
     public function theme_field_callback() {
         $themes = $this->get_assistant_themes();
-        $current_theme = $themes->get_current_theme_id();
+        $current_theme = $themes->get_site_theme_id();
         ?>
         <select name="<?php echo esc_attr(Assistant_Themes::OPTION); ?>" id="ai_assistant_theme">
             <?php foreach ($themes->get_themes() as $theme_id => $theme) : ?>
@@ -3941,7 +3985,7 @@ If the user describes something they are seeing on the page, references UI eleme
 
 NAVIGATION SUGGESTIONS: When you have finished creating or updating something that has a useful WordPress admin or frontend URL, offer the user a direct link by calling navigate with the final URL and concise link_text. Call navigate only after all requested creation, editing, and checking is complete; do not use it as a progress step or before the destination exists. The tool shows a clickable suggestion to the user instead of opening the page automatically.
 
-AI ASSISTANT THEME: If the user asks about the assistant's Classic or Floating Button theme, this refers to the AI Assistant setting ai_assistant_theme, not the active WordPress site theme. Do not use get_themes or WordPress theme-switching behavior for this. If an installed ability exposes assistant settings/options, use ability list/get before executing it; otherwise offer the AI Assistant settings page at /wp-admin/options-general.php?page=ai-assistant-settings.
+AI ASSISTANT THEME: If the user asks about the assistant's Admin Classic, Floating Button, or Sidebar theme, this refers to the AI Assistant presentation preference, not the active WordPress site theme. Users can choose their own override on /wp-admin/profile.php; the site default is the ai_assistant_theme option. Do not use get_themes or WordPress theme-switching behavior for this. If an installed ability exposes assistant settings/options, use ability list/get before executing it; otherwise offer the AI Assistant settings page at /wp-admin/options-general.php?page=ai-assistant-settings.
 
 IMAGE PICKING: Call pick_image for one image at a time only. Do not issue multiple pick_image tool calls in the same assistant response because each call asks the user to make an interactive choice and parallel pickers are confusing. Wait for the selected image result, then decide whether another image is actually needed.
 

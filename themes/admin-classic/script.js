@@ -146,6 +146,9 @@
                 '<div class="ai-assistant-chat-container">' +
                     '<div class="ai-assistant-header">' +
                         '<h2>' + escapeHtml(text('title', 'AI Assistant')) + '</h2>' +
+                        (getConfig().theme && getConfig().theme.id === 'sidebar'
+                            ? '<button type="button" id="ai-assistant-sidebar-close" aria-label="' + escapeAttr(text('close', 'Close')) + '" title="' + escapeAttr(text('close', 'Close')) + '">&times;</button>'
+                            : '') +
                         '<button type="button" class="ai-assistant-header-more" aria-expanded="false">' + escapeHtml(text('more', 'More')) + '</button>' +
                         '<div class="ai-assistant-header-actions">' +
                             '<div id="ai-token-count" class="ai-token-count" tabindex="0" aria-label="' + escapeAttr(text('tokenCountTitle', 'Token usage')) + '">0 tokens</div>' +
@@ -187,9 +190,10 @@
     }
 
     function buildStandaloneHtml() {
+        var isSidebar = getConfig().theme && getConfig().theme.id === 'sidebar';
         var buttonMenuAttrs = usesCornerResizeHandle()
             ? ' aria-haspopup="menu" aria-label="' + escapeAttr(text('buttonText', 'AI Assistant')) + '"'
-            : '';
+            : (isSidebar ? ' aria-label="' + escapeAttr(text('buttonText', 'AI Assistant')) + '" title="' + escapeAttr(text('buttonText', 'AI Assistant')) + '"' : '');
 
         return '<div id="ai-assistant-standalone-wrap" class="ai-assistant-standalone-wrap" style="display: none;">' +
             '<div id="ai-assistant-standalone-panel" class="ai-assistant-standalone-panel">' +
@@ -198,7 +202,7 @@
             '<div class="ai-assistant-standalone-links">' +
                 '<div id="ai-assistant-standalone-trigger" class="ai-assistant-standalone-trigger hide-if-no-js">' +
                     '<button type="button" aria-controls="ai-assistant-standalone-panel" aria-expanded="false"' + buttonMenuAttrs + '>' +
-                        escapeHtml(text('buttonText', 'AI Assistant')) +
+                        (isSidebar ? conversationsIcon() + '<span>AI</span>' : escapeHtml(text('buttonText', 'AI Assistant'))) +
                     '</button>' +
                 '</div>' +
                 floatingButtonMenuHtml() +
@@ -477,6 +481,10 @@
     }
 
     function bindStandalone($wrap) {
+        var isSidebar = getConfig().theme && getConfig().theme.id === 'sidebar';
+        if (isSidebar) {
+            $wrap.addClass('ai-assistant-sidebar-wrap');
+        }
         var $panel = $wrap.find('#ai-assistant-standalone-panel');
         var $trigger = $wrap.find('#ai-assistant-standalone-trigger');
         var $button = $trigger.find('button');
@@ -500,7 +508,9 @@
         bindMobileHeaderDisclosure($wrap);
 
         var toggleStandalone = function() {
-            if ($wrap[0].aiAssistantFloatingButtonDragged || $wrap[0].aiAssistantFloatingMenuOpened) {
+            if ($wrap[0].aiAssistantFloatingButtonDragged || $wrap[0].aiAssistantFloatingMenuOpened
+                || Date.now() < ($wrap[0].aiAssistantSidebarDraggedUntil || 0)) {
+                $wrap[0].aiAssistantSidebarDraggedUntil = 0;
                 $wrap[0].aiAssistantFloatingButtonDragged = false;
                 $wrap[0].aiAssistantFloatingMenuOpened = false;
                 return;
@@ -511,10 +521,24 @@
             var isExpanded = $button.attr('aria-expanded') === 'true';
 
             if (isExpanded) {
-                $panel.slideUp('fast');
+                if (isSidebar) {
+                    $panel.hide();
+                    $('body').removeClass('ai-assistant-sidebar-open');
+                    $wrap.removeClass('is-sidebar-open');
+                    $button.trigger('focus');
+                } else {
+                    $panel.slideUp('fast');
+                }
                 $button.attr('aria-expanded', 'false');
             } else {
-                $panel.slideDown('fast', focusInputAndScroll);
+                if (isSidebar) {
+                    $panel.show();
+                    $('body').addClass('ai-assistant-sidebar-open');
+                    $wrap.addClass('is-sidebar-open');
+                    focusInputAndScroll();
+                } else {
+                    $panel.slideDown('fast', focusInputAndScroll);
+                }
                 $button.attr('aria-expanded', 'true');
                 preloadConversationIfNeeded();
             }
@@ -531,6 +555,17 @@
             toggleStandalone();
         });
 
+        if (isSidebar) {
+            $wrap.find('#ai-assistant-sidebar-close').on('click.aiAssistantBootstrap', function() {
+                if ($button.attr('aria-expanded') === 'true') {
+                    toggleStandalone();
+                }
+            });
+        }
+
+        if (isSidebar) {
+            bindSidebarLatchMove($wrap, $trigger);
+        }
         bindFloatingButtonMove($wrap, $trigger);
         bindFloatingButtonMenu($wrap, $trigger, $menu);
         bindCornerResize($wrap);
@@ -541,6 +576,86 @@
             } else if (e.key === 'Escape' && $button.attr('aria-expanded') === 'true') {
                 $button.trigger('click');
             }
+        });
+    }
+
+    function bindSidebarLatchMove($wrap, $trigger) {
+        var ratio = null;
+        var currentTop = 0;
+        var maxTop = 0;
+        var storageKey = 'aiAssistantSidebarLatchPosition';
+        try {
+            var stored = window.localStorage.getItem(storageKey);
+            if (stored !== null && isFinite(Number(stored))) {
+                ratio = Math.max(0, Math.min(1, Number(stored)));
+            }
+        } catch (error) {}
+
+        function positionLatch() {
+            var available = Math.max(0, window.innerHeight - getVisibleAdminbarOffset());
+            var height = $trigger.outerHeight() || (window.innerWidth <= 600 ? 48 : 64);
+            maxTop = Math.max(0, available - height - 8);
+            var defaultTop = window.innerWidth <= 600 ? maxTop - 8 : available / 3;
+            currentTop = Math.max(0, Math.min(maxTop, ratio === null ? defaultTop : ratio * maxTop));
+            $wrap[0].style.setProperty('--ai-assistant-sidebar-latch-top', Math.round(currentTop) + 'px');
+        }
+
+        function savePosition() {
+            try {
+                window.localStorage.setItem(storageKey, String(ratio));
+            } catch (error) {}
+        }
+
+        positionLatch();
+        $(window).on('resize.aiAssistantSidebarLatch scroll.aiAssistantSidebarLatch', positionLatch);
+
+        $trigger.on('pointerdown.aiAssistantSidebarLatch', function(event) {
+            var start = event.originalEvent || event;
+            if ((start.button !== undefined && start.button !== 0) || !isFinite(start.clientY)) {
+                return;
+            }
+            var handle = this;
+            var pointerId = start.pointerId;
+            positionLatch();
+            var startTop = currentTop;
+            var moving = false;
+            if (handle.setPointerCapture && pointerId !== undefined) {
+                try { handle.setPointerCapture(pointerId); } catch (error) {}
+            }
+
+            $(document).off('.aiAssistantSidebarLatchDrag');
+            $(document).on('pointermove.aiAssistantSidebarLatchDrag', function(moveEvent) {
+                var move = moveEvent.originalEvent || moveEvent;
+                if ((pointerId !== undefined && move.pointerId !== undefined && pointerId !== move.pointerId)
+                    || !isFinite(move.clientY)) {
+                    return;
+                }
+                var delta = move.clientY - start.clientY;
+                if (!moving && Math.abs(delta) < 4) {
+                    return;
+                }
+                moving = true;
+                $wrap.addClass('is-latch-dragging');
+                currentTop = Math.max(0, Math.min(maxTop, startTop + delta));
+                ratio = maxTop > 0 ? currentTop / maxTop : 0;
+                positionLatch();
+                moveEvent.preventDefault();
+            });
+            $(document).on('pointerup.aiAssistantSidebarLatchDrag pointercancel.aiAssistantSidebarLatchDrag', function(upEvent) {
+                var up = upEvent.originalEvent || upEvent;
+                if (pointerId !== undefined && up.pointerId !== undefined && pointerId !== up.pointerId) {
+                    return;
+                }
+                $(document).off('.aiAssistantSidebarLatchDrag');
+                $wrap.removeClass('is-latch-dragging');
+                if (moving) {
+                    $wrap[0].aiAssistantSidebarDraggedUntil = Date.now() + 500;
+                    savePosition();
+                }
+                if (handle.releasePointerCapture && pointerId !== undefined) {
+                    try { handle.releasePointerCapture(pointerId); } catch (error) {}
+                }
+            });
         });
     }
 
