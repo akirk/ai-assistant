@@ -25,9 +25,36 @@ class Conversations {
         add_filter('ai_assistant_conversation_export_html', [$this, 'filter_export_conversation_as_html'], 10, 3);
         add_filter('ai_assistant_conversation_export_json', [$this, 'filter_export_conversation_as_json'], 10, 3);
         add_filter('ai_assistant_conversation_export_shrink_tool_calls', [$this, 'shrink_file_tool_calls_for_export'], 10, 3);
+        add_filter('map_meta_cap', [$this, 'map_conversation_capabilities'], 10, 4);
+        add_action('pre_get_posts', [$this, 'restrict_conversation_queries']);
         add_action('add_meta_boxes', [$this, 'add_meta_boxes']);
         add_filter('manage_' . self::POST_TYPE . '_posts_columns', [$this, 'add_columns']);
         add_action('manage_' . self::POST_TYPE . '_posts_custom_column', [$this, 'render_columns'], 10, 2);
+    }
+
+    /** Whether the current user may access this author's conversations. */
+    public static function can_access_author($author_id): bool {
+        return (int) $author_id === get_current_user_id() || current_user_can('manage_options');
+    }
+
+    /** Keep native WordPress screens subject to the same ownership policy as AJAX. */
+    public function map_conversation_capabilities($caps, $cap, $user_id, $args) {
+        if (!in_array($cap, ['read_post', 'edit_post', 'delete_post'], true) || empty($args[0])) {
+            return $caps;
+        }
+        $post = get_post($args[0]);
+        if ($post && $post->post_type === self::POST_TYPE && (int) $post->post_author !== (int) $user_id
+            && !user_can($user_id, 'manage_options')) {
+            return ['do_not_allow'];
+        }
+        return $caps;
+    }
+
+    public function restrict_conversation_queries($query) {
+        if ($query->get('post_type') === self::POST_TYPE && !current_user_can('manage_options')) {
+            $query->set('author', get_current_user_id());
+            $query->set('author__in', [get_current_user_id()]);
+        }
     }
 
     public function register_post_type() {
@@ -451,7 +478,7 @@ class Conversations {
             return new \WP_Error('conversation_not_found', __('Conversation not found', 'ai-assistant'));
         }
 
-        if ($post->post_author != get_current_user_id() && !current_user_can('edit_others_posts')) {
+        if (!self::can_access_author($post->post_author)) {
             return new \WP_Error('permission_denied', __('Permission denied', 'ai-assistant'));
         }
 
@@ -1523,7 +1550,11 @@ class Conversations {
         if ($conversation_id > 0) {
             $existing = get_post($conversation_id);
             if ($existing && $existing->post_type === self::POST_TYPE) {
+                if (!self::can_access_author($existing->post_author)) {
+                    wp_send_json_error(['message' => 'Permission denied'], 403);
+                }
                 $post_data['ID'] = $conversation_id;
+                $post_data['post_author'] = $existing->post_author;
             }
         }
 
@@ -1571,7 +1602,7 @@ class Conversations {
             wp_send_json_error(['message' => 'Conversation not found']);
         }
 
-        if ($post->post_author != get_current_user_id() && !current_user_can('edit_others_posts')) {
+        if (!self::can_access_author($post->post_author)) {
             wp_send_json_error(['message' => 'Permission denied']);
         }
 
@@ -1611,8 +1642,14 @@ class Conversations {
             'order' => 'DESC',
         ];
 
-        if (!current_user_can('edit_others_posts')) {
+        if (!current_user_can('manage_options')) {
             $args['author'] = get_current_user_id();
+        }
+
+        // An author filter narrows the list only; it never grants access.
+        $author_id = absint(wp_unslash($_POST['author_id'] ?? 0));
+        if (current_user_can('manage_options') && $author_id > 0) {
+            $args['author'] = $author_id;
         }
 
         $query = new \WP_Query($args);
@@ -1646,7 +1683,7 @@ class Conversations {
             wp_send_json_error(['message' => 'Conversation not found']);
         }
 
-        if ($post->post_author != get_current_user_id() && !current_user_can('delete_others_posts')) {
+        if (!self::can_access_author($post->post_author)) {
             wp_send_json_error(['message' => 'Permission denied']);
         }
 
@@ -1675,7 +1712,7 @@ class Conversations {
             wp_send_json_error(['message' => 'Conversation not found']);
         }
 
-        if ($post->post_author != get_current_user_id() && !current_user_can('edit_others_posts')) {
+        if (!self::can_access_author($post->post_author)) {
             wp_send_json_error(['message' => 'Permission denied']);
         }
 
@@ -1710,7 +1747,7 @@ class Conversations {
             wp_send_json_error(['message' => 'Conversation not found']);
         }
 
-        if ($post->post_author != get_current_user_id() && !current_user_can('edit_others_posts')) {
+        if (!self::can_access_author($post->post_author)) {
             wp_send_json_error(['message' => 'Permission denied']);
         }
 
@@ -1777,7 +1814,7 @@ class Conversations {
             'order' => 'DESC',
         ];
 
-        if (!current_user_can('edit_others_posts')) {
+        if (!current_user_can('manage_options')) {
             $args['author'] = get_current_user_id();
         }
 
@@ -1888,7 +1925,7 @@ class Conversations {
             wp_send_json_error(['message' => 'Conversation not found']);
         }
 
-        if ($post->post_author != get_current_user_id() && !current_user_can('edit_others_posts')) {
+        if (!self::can_access_author($post->post_author)) {
             wp_send_json_error(['message' => 'Permission denied']);
         }
 

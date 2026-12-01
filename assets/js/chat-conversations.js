@@ -1265,12 +1265,17 @@
 
             if ($container.length === 0) return;
 
+            $('#ai-conversation-author').off('change.aiAssistant').on('change.aiAssistant', function() {
+                self.loadSidebarConversations();
+            });
+
             $.ajax({
                 url: aiAssistantConfig.ajaxUrl,
                 type: 'POST',
                 data: {
                     action: 'ai_assistant_list_conversations',
-                    _wpnonce: aiAssistantConfig.nonce
+                    _wpnonce: aiAssistantConfig.nonce,
+                    author_id: $('#ai-conversation-author').val() || 0
                 },
                 success: function(response) {
                     if (response.success && response.data.conversations) {

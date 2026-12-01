@@ -18,6 +18,8 @@ $conversation_id = \AI_Assistant\Conversations_App::get_request_conversation_id(
     <?php
     \AI_Assistant\Conversations_App::render_chat_shell([
         'conversation_id' => $conversation_id,
+        // MU plugins can opt administrators into the conversation author selector.
+        'enable_user_switcher' => current_user_can('manage_options') && (bool) apply_filters('ai_assistant_conversations_user_switcher_enabled', false),
         'container_class' => 'ai-assistant-page ai-assistant-app-page',
     ]);
     ?>

@@ -83,6 +83,18 @@ class Conversations_App {
                             + <?php esc_html_e('New Chat', 'ai-assistant'); ?>
                         </button>
                     </div>
+                    <?php if (!empty($args['enable_user_switcher']) && current_user_can('manage_options')) : ?>
+                        <div class="ai-sidebar-user-switcher" style="padding: 0 12px 12px;">
+                            <label for="ai-conversation-author"><?php esc_html_e('Conversations by', 'ai-assistant'); ?></label>
+                            <?php wp_dropdown_users([
+                                'name' => 'ai-conversation-author',
+                                'id' => 'ai-conversation-author',
+                                'show_option_all' => __('All users', 'ai-assistant'),
+                                'orderby' => 'display_name',
+                                'class' => 'widefat',
+                            ]); ?>
+                        </div>
+                    <?php endif; ?>
                     <div class="ai-sidebar-conversations" id="ai-sidebar-conversations">
                         <div class="ai-sidebar-loading"><?php esc_html_e('Loading...', 'ai-assistant'); ?></div>
                     </div>

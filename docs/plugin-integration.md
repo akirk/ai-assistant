@@ -426,3 +426,19 @@ Before shipping an AI Assistant integration, verify:
 - [ ] Image-related abilities accept remote URLs unless an existing attachment ID is required.
 - [ ] Browser UI registers an `onToolCall` callback when it needs to refresh after ability execution.
 - [ ] Custom conversation exporters use prepared `markdown` / `html` message fields for readable output, or pass raw message content through `ai_assistant_conversation_export_shrink_tool_calls`.
+
+### Conversation access and author selector
+
+Only the conversation owner and users with `manage_options` can access a conversation. This applies to AJAX loading, listing, recall, exports, updates, and native WordPress conversation screens. Saving an existing conversation preserves its original author.
+
+The `/ai-assistant/conversations/` page offers an optional author selector. Enable it with `ai_assistant_conversations_user_switcher_enabled` (default `false`). The page checks `manage_options` independently of the filter. Selecting an author filters the sidebar; it does not switch the logged-in user or grant permissions. “All users” restores the unfiltered administrator list.
+
+For example, an MU plugin can enable it only for the administrator named `alex`:
+
+```php
+add_filter('ai_assistant_conversations_user_switcher_enabled', function ($enabled) {
+    return current_user_can('manage_options') && wp_get_current_user()->user_login === 'alex';
+});
+```
+
+A complete MU-plugin example is provided in `examples/conversation-user-switcher.php`. Copy it to `wp-content/mu-plugins/` to activate it. Other administrators retain access to conversations without the selector.
