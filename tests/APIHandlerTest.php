@@ -130,7 +130,7 @@ class APIHandlerTest extends TestCase {
 
         $this->assertSame([
             'error' => 'Missing required parameter: ability',
-            'code' => 'ability_parameter_missing',
+            'code' => 'parameter_missing',
             'instruction' => 'The parameter is ability, not skill. For get or execute, supply the exact ability ID returned by ability:list in the ability parameter.',
         ], $executor->execute_tool('ability', [
             'action' => 'get',
