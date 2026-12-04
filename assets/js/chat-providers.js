@@ -708,6 +708,20 @@
             });
         },
 
+        saveProviderError: function(content) {
+            // Store diagnostics on the preceding exchange, outside provider content.
+            var last = this.messages && this.messages[this.messages.length - 1];
+            if (last) {
+                last._providerErrors = (last._providerErrors || []).concat([{
+                    content: content,
+                    timestamp: Date.now()
+                }]);
+                this.conversationDirty = true;
+            }
+            this.addMessage('error', content, 'ai-provider-error', { retryable: true });
+            this.autoSaveConversation();
+        },
+
         stripMessageMetadata: function(message) {
             if (!message || typeof message !== 'object') {
                 return message;
@@ -766,7 +780,7 @@
         },
 
         getToolResultCompactLimits: function(mode) {
-            var aggressive = mode === 'aggressive' || mode === 'recovery';
+            var aggressive = mode === 'aggressive' || mode === 'recovery' || mode === 'minimal';
             var maxResultChars = this.getProviderLimit('maxToolResultChars', 32 * 1024, 4096);
             var maxStringChars = this.getProviderLimit('maxToolResultStringChars', 8 * 1024, 1024);
             var maxArrayItems = this.getProviderLimit('maxToolResultArrayItems', 40, 1);
@@ -1675,6 +1689,20 @@
         compactExistingToolResultContent: function(content, mode, options) {
             options = options || {};
             content = String(content || '');
+            // Request-only fallback: keep originals in history and the inspection cache.
+            if (mode === 'minimal' && content.length > 512) {
+                var id = options.toolUseId;
+                var cached = id && this.toolResultCache && this.toolResultCache[id];
+                return this.safeJsonStringify({
+                    _truncated: true,
+                    reason: 'Tool response omitted because it would exhaust the context budget.',
+                    original_chars: content.length,
+                    instruction: cached
+                        ? 'Use inspect_tool_result with this tool_use_id and a narrow path/search or small slice. Do not repeat the broad call.'
+                        : 'The original result is not available in the inspection cache. Use a narrower tool query if more detail is needed.',
+                    inspect_tool_result: cached ? { tool_use_id: id, max_items: 3, max_chars: 512 } : undefined
+                });
+            }
             if (content.length <= this.getToolResultCompactLimits(mode).maxResultChars) {
                 return content;
             }
@@ -3128,10 +3156,7 @@
                 }
                 this.setLoading(false);
                 if (!expectedAbort) {
-                    this.autoSaveConversation();
-                    this.addMessage('error', 'Anthropic API error: ' + error.message, 'ai-provider-error', {
-                        retryable: true
-                    });
+                    this.saveProviderError('Anthropic API error: ' + error.message);
                 }
             }
         },
@@ -3416,10 +3441,7 @@
                 }
                 this.setLoading(false);
                 if (!expectedAbort) {
-                    this.autoSaveConversation();
-                    this.addMessage('error', 'OpenAI API error: ' + error.message, 'ai-provider-error', {
-                        retryable: true
-                    });
+                    this.saveProviderError('OpenAI API error: ' + error.message);
                 }
             }
         },
@@ -3521,6 +3543,11 @@
                     : { messages: this.messages, compacted: false };
                 var buildRequestMessages = function(mode) {
                     var messages = this.compactProviderMessagesForRequest(this.sanitizeMessages(localRequestState.messages), 'local', mode);
+                    // A local preflight failure needs the same fallback as a provider rejection.
+                    if (localBudget && mode !== 'minimal' && this.estimateProviderRequestChars(messages) > this.getProviderRequestCharLimit(mode)) {
+                        requestMode = 'minimal';
+                        return buildRequestMessages('minimal');
+                    }
                     if (localBudget && this.estimateProviderRequestChars(messages) > this.getProviderRequestCharLimit(mode)) {
                         throw new Error('The current turn, system prompt, and tools exceed the estimated budget for the loaded ' + localBudget.contextTokens + '-token context. Start a fresh chat, reduce enabled tools or input size, or increase the loaded context in your model server.');
                     }
@@ -3571,32 +3598,39 @@
                         this.isProviderContextRecoverableError('local', response.status, errBody)
                     ) {
                         var originalError = errBody || 'Local LLM rejected the request, likely because the context was too large.';
-                        requestMode = 'recovery';
-                        requestMessages = buildRequestMessages(requestMode);
-                        response = await fetch(endpoint + (useOllamaApi ? '/api/chat' : '/v1/chat/completions'), {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: this.serializeProviderRequest('local', this.applyLocalThinkingSetting(buildPayload(requestMessages), useOllamaApi, endpoint)),
-                            signal: abortSignal
-                        });
-
-                        if (!response.ok && !useOllamaApi && (response.status === 404 || response.status === 405)) {
-                            useOllamaApi = true;
-                            response = await fetch(endpoint + '/api/chat', {
+                        for (var recoveryMode of ['recovery', 'minimal']) {
+                            if (requestMode === 'minimal') break;
+                            requestMode = recoveryMode;
+                            requestMessages = buildRequestMessages(requestMode);
+                            response = await fetch(endpoint + (useOllamaApi ? '/api/chat' : '/v1/chat/completions'), {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
                                 body: this.serializeProviderRequest('local', this.applyLocalThinkingSetting(buildPayload(requestMessages), useOllamaApi, endpoint)),
                                 signal: abortSignal
                             });
+
+                            if (!response.ok && !useOllamaApi && (response.status === 404 || response.status === 405)) {
+                                useOllamaApi = true;
+                                response = await fetch(endpoint + '/api/chat', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: this.serializeProviderRequest('local', this.applyLocalThinkingSetting(buildPayload(requestMessages), useOllamaApi, endpoint)),
+                                    signal: abortSignal
+                                });
+                            }
+
+                            if (response.ok) break;
+                            var recoveryError = '';
+                            try { var recoveryJson = await response.clone().json(); recoveryError = recoveryJson.error?.message || JSON.stringify(recoveryJson); } catch (e) {}
+                            if (!((response.status === 500 && !recoveryError) || this.isProviderContextRecoverableError('local', response.status, recoveryError))) break;
                         }
 
                         if (!response.ok) {
                             var retryErrBody = '';
                             try { var retryErrJson = await response.clone().json(); retryErrBody = retryErrJson.error?.message || JSON.stringify(retryErrJson); } catch(e) {}
-                            throw new Error(this.buildContextRetryErrorMessage(
-                                'Local LLM error ' + response.status + (retryErrBody ? ': ' + retryErrBody : '. Make sure Ollama or LM Studio is running.'),
-                                originalError
-                            ));
+                            throw new Error(
+                                'Local LLM error ' + response.status + (retryErrBody ? ': ' + retryErrBody : '') + ' Context recovery failed after reducing tool results. Original error: ' + originalError
+                            );
                         }
                     }
 
@@ -3808,10 +3842,7 @@
                 }
                 this.setLoading(false);
                 if (!expectedAbort) {
-                    this.autoSaveConversation();
-                    this.addMessage('error', 'Local LLM error: ' + error.message, 'ai-provider-error', {
-                        retryable: true
-                    });
+                    this.saveProviderError('Local LLM error: ' + error.message);
                 }
             }
         },

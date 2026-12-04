@@ -260,7 +260,7 @@
         getRetryErrorActions: function() {
             if (this.conversationReadOnly) return '';
             return '<div class="ai-message-actions ai-message-error-actions">' +
-                '<button type="button" class="ai-action-btn ai-action-retry-last" title="' + this.escapeAttribute(__('Retry last message', 'ai-assistant')) + '">' +
+                '<button type="button" class="ai-action-btn ai-action-retry-last" title="' + this.escapeAttribute(__('Retry failed request', 'ai-assistant')) + '">' +
                 '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M23 20v-6h-6"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15"/></svg>' +
                 '</button>' +
                 '</div>';
@@ -2688,6 +2688,15 @@
                     }
                 } else if (msg.role === 'tool') {
                     // Skip - shown with tool_use
+                }
+                if (Array.isArray(msg._providerErrors)) {
+                    flushToolUseGroup();
+                    msg._providerErrors.forEach(function(error) {
+                        self.addMessage('error', error.content, 'ai-provider-error', {
+                            timestamp: error.timestamp,
+                            retryable: !self.conversationReadOnly
+                        });
+                    });
                 }
             });
             flushToolUseGroup();

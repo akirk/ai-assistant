@@ -2624,3 +2624,66 @@ it('uses Responses for new-model summaries and preserves legacy summary requests
         assert.equal(await assistant.callOpenAIForSummary(model, 'Summarize'), 'Summary');
     }
 });
+
+it('retries local context rejection with minimal cached-result references after recovery fails', async function() {
+    const requests = [];
+    const errors = [];
+    const original = { trips: Array.from({ length: 60 }, (_, i) => ({ title: 'Trip ' + i, details: 'x'.repeat(200) })) };
+    const assistant = Object.assign(loadProvidersMixin({
+        includeExecution: true,
+        fetch: async (url, options) => {
+            requests.push(JSON.parse(options.body));
+            return { ok: false, status: 400, clone() { return this; },
+                json: async () => ({ error: { message: 'context length exceeded' } }) };
+        }
+    }), {
+        conversationModel: 'test', systemPrompt: 'Help the user.',
+        getLocalEndpoint: () => 'http://localhost:11434',
+        getToolsOpenAI: () => [],
+        messages: [{ role: 'user', content: 'Find trips' },
+            { role: 'assistant', content: null, tool_calls: [{ id: 'trip-result', type: 'function', function: { name: 'ability', arguments: '{}' } }] },
+            { role: 'tool', tool_call_id: 'trip-result', content: JSON.stringify(original) }],
+        addMessage: (role, content) => errors.push(content), setLoading() {}, hideToolProgress() {}, autoSaveConversation() {}
+    });
+    assistant.rememberToolResultForInspection({ id: 'trip-result', name: 'ability', result: original });
+    const history = JSON.stringify(assistant.messages);
+    await assistant.callLocalLLM();
+    assert.equal(requests.length, 3);
+    const minimal = requests[2].messages.find(message => message.role === 'tool');
+    const notice = JSON.parse(minimal.content);
+    assert.equal(notice.inspect_tool_result.tool_use_id, 'trip-result');
+    assert.ok(minimal.content.length < requests[1].messages.find(message => message.role === 'tool').content.length);
+    assert.equal(assistant.toolResultCache['trip-result'].result, original);
+    const savedError = assistant.messages[2]._providerErrors;
+    assert.match(savedError[0].content, /Context recovery failed/);
+    delete assistant.messages[2]._providerErrors;
+    assert.equal(JSON.stringify(assistant.messages), history);
+    assert.match(errors[0], /Context recovery failed/);
+});
+
+it('does not advertise inspection for an evicted result in minimal recovery', function() {
+    const assistant = loadProvidersMixin();
+    const notice = JSON.parse(assistant.compactExistingToolResultContent('x'.repeat(2000), 'minimal', { toolUseId: 'evicted' }));
+    assert.equal(notice.inspect_tool_result, undefined);
+    assert.match(notice.instruction, /not available/);
+    assert.equal(assistant.compactExistingToolResultContent('{"trips":[]}', 'minimal'), '{"trips":[]}');
+});
+
+
+it('persists provider diagnostics before saving without sending them to the model', function() {
+    const assistant = Object.assign(loadProvidersMixin(), {
+        messages: [{ role: 'user', content: 'Hello' }],
+        addMessage() {},
+        autoSaveConversation() {
+            this.saved = JSON.parse(JSON.stringify(this.messages));
+        }
+    });
+    assistant.saveProviderError('Local LLM error: context budget exceeded');
+    assert.equal(assistant.saved[0]._providerErrors[0].content, 'Local LLM error: context budget exceeded');
+    assert.ok(assistant.saved[0]._providerErrors[0].timestamp > 0);
+    assert.equal(assistant.conversationDirty, true);
+    const request = assistant.sanitizeMessages(assistant.messages);
+    assert.equal(request[0]._providerErrors, undefined);
+    assert.equal(request[0].content, 'Hello');
+    assert.equal(assistant.prepareAnthropicMessages(assistant.messages, { promptOnly: true })[0]._providerErrors, undefined);
+});
