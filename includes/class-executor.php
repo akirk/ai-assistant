@@ -237,7 +237,7 @@ class Executor {
             (!is_string($arguments['ability'] ?? null) || trim($arguments['ability']) === '')) {
             return [
                 'error' => 'Missing required parameter: ability',
-                'code' => 'ability_missing',
+                'code' => 'ability_parameter_missing',
                 'instruction' => (array_key_exists('skill', $arguments) ? 'The parameter is ability, not skill. ' : '') .
                     'For get or execute, supply the exact ability ID returned by ability:list in the ability parameter.',
             ];
