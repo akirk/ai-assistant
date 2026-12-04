@@ -1177,7 +1177,9 @@
                             result: {
                                 error: message,
                                 code: result.code || 'ability_preflight_failed',
-                                instruction: 'Call ability:list and choose an existing ability before requesting execution.'
+                                instruction: actionArgs.skill && !actionArgs.ability ?
+                                    'The parameter is ability, not skill. Supply the exact ability ID in ability.' :
+                                    'For execute, supply an exact ability ID in the ability parameter. Use ability:list if you do not know the ID.'
                             },
                             success: false
                         }

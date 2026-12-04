@@ -124,6 +124,21 @@ class APIHandlerTest extends TestCase {
         );
     }
 
+    public function test_get_ability_with_skill_parameter_explains_the_correction(): void {
+        $tools = new Tools();
+        $executor = new Executor($tools);
+
+        $this->assertSame([
+            'error' => 'Missing required parameter: ability',
+            'code' => 'ability_missing',
+            'instruction' => 'The parameter is ability, not skill. For get or execute, supply the exact ability ID returned by ability:list in the ability parameter.',
+        ], $executor->execute_tool('ability', [
+            'action' => 'get',
+            'category' => 'travel-app',
+            'skill' => 'travel-app/list-trips',
+        ]));
+    }
+
     public function test_handle_get_ability_details_returns_registered_ability(): void {
         $_POST = [
             'ability' => 'demo/write',
