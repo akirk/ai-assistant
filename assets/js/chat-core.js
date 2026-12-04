@@ -1473,20 +1473,18 @@
                 return;
             }
 
-            var lastUserIndex = -1;
-            for (var i = this.messages.length - 1; i >= 0; i--) {
-                if (this.messages[i] && this.messages[i].role === 'user') {
-                    lastUserIndex = i;
-                    break;
-                }
-            }
-
-            if (lastUserIndex < 0) {
+            if (!this.messages || this.messages.length === 0) {
                 this.addMessage('error', 'Nothing to retry.');
                 return;
             }
 
-            this.messages = this.messages.slice(0, lastUserIndex + 1);
+            // Retry the failed generation with completed tool exchanges intact.
+            // User-message retry/edit has its own explicit truncation flow.
+            var provider = this.conversationProvider || (this.getProvider && this.getProvider());
+            var registry = typeof aiAssistantProviders !== 'undefined' && aiAssistantProviders.available;
+            if (registry && registry[provider] && registry[provider].type === 'server') {
+                registry[provider].browserStatusChecked = false;
+            }
             this.pendingToolResults = [];
             this.pendingActions = [];
             this.pendingToolChecks = 0;
@@ -1503,7 +1501,6 @@
                 this.archiveToolCards({ removeIncomplete: true });
             }
 
-            this.rebuildMessagesUI();
             if ($sourceMessage && $sourceMessage.length) {
                 $sourceMessage.remove();
             }

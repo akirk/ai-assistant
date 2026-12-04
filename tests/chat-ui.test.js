@@ -2172,3 +2172,24 @@ describe('read-only conversation actions', function() {
         assert.strictEqual(assistant.getRetryErrorActions(), '');
     });
 });
+
+it('restores saved provider errors with retry controls only for editable conversations', function() {
+    for (const readOnly of [false, true]) {
+        const rendered = [];
+        const assistant = Object.assign(loadUiMixin({}, {
+            jQuery: () => ({ css() {} })
+        }), {
+            conversationReadOnly: readOnly,
+            messages: [{ role: 'user', content: 'Hello', _ts: 1,
+                _providerErrors: [{ content: 'Local LLM error: context budget exceeded', timestamp: 2 }] }],
+            addMessage: (...args) => rendered.push(args),
+            scrollToBottom() {}
+        });
+        assistant.rebuildMessagesUI();
+        assert.equal(rendered.length, 2);
+        assert.equal(rendered[1][0], 'error');
+        assert.equal(rendered[1][1], 'Local LLM error: context budget exceeded');
+        assert.equal(rendered[1][3].timestamp, 2);
+        assert.equal(rendered[1][3].retryable, !readOnly);
+    }
+});
