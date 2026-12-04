@@ -59,7 +59,7 @@ var aiAssistantToolsMixin = (function() {
                         type: 'object',
                         properties: {
                             action: { type: 'string', enum: ['list', 'get', 'execute'] },
-                            ability: { type: 'string', description: 'Required for get and execute: exact ability ID returned by list. Use ability, not skill. Example: {"action":"get","ability":"travel-app/list-trips"}' },
+                            ability: { type: 'string', description: 'Required for get and execute: exact ability ID returned by list. Example: {"action":"get","ability":"travel-app/list-trips"}' },
                             category: { type: 'string' },
                             arguments: { type: 'object' }
                         },

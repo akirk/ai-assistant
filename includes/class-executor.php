@@ -233,13 +233,13 @@ class Executor {
     private function execute_ability_tool(array $arguments): array {
         $action = $arguments['action'] ?? 'list';
         if ($action === 'list') return $this->list_abilities((string) ($arguments['category'] ?? ''));
+        $arguments['ability'] = Ability_Annotations::resolve_id($arguments);
         if (in_array($action, ['get', 'execute'], true) &&
             (!is_string($arguments['ability'] ?? null) || trim($arguments['ability']) === '')) {
             return [
                 'error' => 'Missing required parameter: ability',
                 'code' => 'parameter_missing',
-                'instruction' => (array_key_exists('skill', $arguments) ? 'The parameter is ability, not skill. ' : '') .
-                    'For get or execute, supply the exact ability ID returned by ability:list in the ability parameter.',
+                'instruction' => 'For get or execute, supply the exact ability ID returned by ability:list in the ability parameter.',
             ];
         }
         if ($action === 'get') return $this->get_ability((string) ($arguments['ability'] ?? ''));

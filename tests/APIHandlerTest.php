@@ -124,19 +124,53 @@ class APIHandlerTest extends TestCase {
         );
     }
 
-    public function test_get_ability_with_skill_parameter_explains_the_correction(): void {
+    /** @dataProvider mislabeledAbilityParameters */
+    public function test_get_ability_recovers_a_registered_id_under_another_parameter(string $parameter): void {
+        $GLOBALS['wp_test_abilities']['travel-app/list-trips'] = [
+            'label' => 'List Trips',
+            'description' => 'Lists trips',
+            'category' => 'travel-app',
+        ];
         $tools = new Tools();
-        $executor = new Executor($tools);
-
-        $this->assertSame([
-            'error' => 'Missing required parameter: ability',
-            'code' => 'parameter_missing',
-            'instruction' => 'The parameter is ability, not skill. For get or execute, supply the exact ability ID returned by ability:list in the ability parameter.',
-        ], $executor->execute_tool('ability', [
+        $result = (new Executor($tools))->execute_tool('ability', [
             'action' => 'get',
             'category' => 'travel-app',
-            'skill' => 'travel-app/list-trips',
-        ]));
+            $parameter => 'travel-app/list-trips',
+        ]);
+        $this->assertSame('travel-app/list-trips', $result['id']);
+        $this->assertSame('List Trips', $result['name']);
+    }
+
+    public static function mislabeledAbilityParameters(): array {
+        return ['original failure' => ['skill'], 'arbitrary label' => ['target']];
+    }
+
+    public function test_approval_details_resolve_mislabeled_ability_before_checking_approval(): void {
+        $GLOBALS['wp_test_abilities']['travel-app/list-trips'] = ['label' => 'List Trips'];
+        $_POST = ['ability_arguments' => '{"action":"execute","skill":"travel-app/list-trips"}'];
+        $tools = new Tools();
+        $handler = new API_Handler($tools, new Executor($tools));
+        try {
+            $handler->handle_get_ability_details();
+            $this->fail('Expected the JSON response to stop execution');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('wp_send_json_success', $e->getMessage());
+        }
+        $this->assertSame('travel-app/list-trips', $GLOBALS['wp_test_json_response']['data']['id']);
+        $this->assertFalse($GLOBALS['wp_test_json_response']['data']['approved']);
+    }
+
+    public function test_get_ability_rejects_ambiguous_or_unregistered_alternatives(): void {
+        $GLOBALS['wp_test_abilities'] = ['demo/one' => [], 'demo/two' => []];
+        $tools = new Tools();
+        $executor = new Executor($tools);
+        foreach ([['target' => 'demo/missing'], ['first' => 'demo/one', 'second' => 'demo/two']] as $arguments) {
+            $this->assertSame([
+                'error' => 'Missing required parameter: ability',
+                'code' => 'parameter_missing',
+                'instruction' => 'For get or execute, supply the exact ability ID returned by ability:list in the ability parameter.',
+            ], $executor->execute_tool('ability', ['action' => 'get'] + $arguments));
+        }
     }
 
     public function test_handle_get_ability_details_returns_registered_ability(): void {
