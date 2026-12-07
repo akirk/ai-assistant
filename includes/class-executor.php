@@ -233,6 +233,15 @@ class Executor {
     private function execute_ability_tool(array $arguments): array {
         $action = $arguments['action'] ?? 'list';
         if ($action === 'list') return $this->list_abilities((string) ($arguments['category'] ?? ''));
+        $arguments['ability'] = Ability_Annotations::resolve_id($arguments);
+        if (in_array($action, ['get', 'execute'], true) &&
+            (!is_string($arguments['ability'] ?? null) || trim($arguments['ability']) === '')) {
+            return [
+                'error' => 'Missing required parameter: ability',
+                'code' => 'parameter_missing',
+                'instruction' => 'For get or execute, supply the exact ability ID returned by ability:list in the ability parameter.',
+            ];
+        }
         if ($action === 'get') return $this->get_ability((string) ($arguments['ability'] ?? ''));
         if ($action === 'execute') return $this->execute_ability((string) ($arguments['ability'] ?? ''), $arguments['arguments'] ?? []);
         throw new \Exception('Unknown ability action: ' . $action);
@@ -258,9 +267,9 @@ class Executor {
     }
 
     private function get_ability(string $id): array {
-        if (!function_exists('wp_get_ability') || !$id) throw new \Exception('Ability not found: ' . $id);
+        if (!function_exists('wp_get_ability') || !$id) throw new \Exception('Ability not found: ' . $id . '. Call ability:list to discover available IDs, then pass an exact ID in the ability parameter.');
         $ability = wp_get_ability($id);
-        if ($ability === null) throw new \Exception('Ability not found: ' . $id);
+        if ($ability === null) throw new \Exception('Ability not found: ' . $id . '. Call ability:list to discover available IDs, then pass an exact ID in the ability parameter.');
         $details = Ability_Annotations::get_details($id, $ability);
         return [
             'id' => $details['id'],
@@ -276,7 +285,7 @@ class Executor {
     }
 
     private function execute_ability(string $id, $arguments): array {
-        if (!function_exists('wp_get_ability') || !$id) throw new \Exception('Ability not found: ' . $id);
+        if (!function_exists('wp_get_ability') || !$id) throw new \Exception('Ability not found: ' . $id . '. Call ability:list to discover available IDs, then pass an exact ID in the ability parameter.');
         if (is_string($arguments)) {
             $decoded = json_decode($arguments, true);
             $trimmed_arguments = trim($arguments);

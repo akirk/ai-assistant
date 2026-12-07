@@ -730,8 +730,8 @@
             var fallbackToServer = this.getClientAbilitiesConfig().fallbackToServer !== false;
 
             return this.getClientAbilitiesApi().then(function(api) {
-                if (!api) {
-                    // WP 6.9 COMPAT: No client ability package, so run the existing PHP path.
+                if (!api || (self.getNormalizedAbilityAction(toolName, args) !== 'list' && !args.ability)) {
+                    // Use PHP when client abilities are unavailable or the ID needs registry-based recovery.
                     return self.executeServerToolAjax(toolCall);
                 }
 
@@ -1158,8 +1158,10 @@
 
                 var actionArgs = action.arguments || {};
                 var abilityId = actionArgs.ability;
-                return self.fetchAbilityDetailsForApproval(abilityId).then(function(result) {
+                return self.fetchAbilityDetailsForApproval(abilityId, actionArgs).then(function(result) {
                     if (result.success) {
+                        action.arguments = actionArgs;
+                        action.arguments.ability = result.details.id || abilityId;
                         action.abilityDetails = result.details;
                         if (self.toolCardsState && self.toolCardsState[action.id]) {
                             self.toolCardsState[action.id].abilityDetails = result.details;
@@ -1177,7 +1179,7 @@
                             result: {
                                 error: message,
                                 code: result.code || 'ability_preflight_failed',
-                                instruction: 'Call ability:list and choose an existing ability before requesting execution.'
+                                instruction: 'For execute, supply an exact ability ID in the ability parameter. Use ability:list if you do not know the ID.'
                             },
                             success: false
                         }
@@ -1204,9 +1206,9 @@
             });
         },
 
-        fetchAbilityDetailsForApproval: function(abilityId) {
+        fetchAbilityDetailsForApproval: function(abilityId, abilityArguments) {
             return new Promise(function(resolve) {
-                if (!abilityId) {
+                if (!abilityId && !abilityArguments) {
                     resolve({
                         success: false,
                         code: 'ability_missing',
@@ -1221,7 +1223,8 @@
                     data: {
                         action: 'ai_assistant_get_ability_details',
                         _wpnonce: aiAssistantConfig.nonce,
-                        ability: abilityId
+                        ability: abilityId,
+                        ability_arguments: JSON.stringify(abilityArguments || {})
                     },
                     success: function(response) {
                         if (response && response.success) {
