@@ -218,6 +218,7 @@
             });
 
             $(document).on('keydown', '#ai-assistant-input', function(e) {
+                if (self.handleSlashCommandKey && self.handleSlashCommandKey(e)) return;
                 if (e.which === 13 && !e.shiftKey && !e.altKey) {
                     e.preventDefault();
                     self.sendMessage();
@@ -318,7 +319,20 @@
                 }
             });
 
+            $(document).on('pointerdown', '.ai-command-option', function(e) {
+                e.preventDefault();
+            });
+            $(document).on('click', '.ai-command-option', function() {
+                self.selectSlashCommand($(this).attr('data-command'));
+            });
+            $(document).on('click', function(e) {
+                if (!$(e.target).closest('.ai-assistant-input-area').length && self.closeSlashCommandMenu) {
+                    self.closeSlashCommandMenu();
+                }
+            });
+
             $(document).on('input', '#ai-assistant-input', function() {
+                if (self.updateSlashCommandMenu) self.updateSlashCommandMenu();
                 self.saveDraft();
                 self.updateSendButton();
             });

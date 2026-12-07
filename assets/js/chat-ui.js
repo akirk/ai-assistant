@@ -6,6 +6,57 @@
     var sprintf = window.wp.i18n.sprintf;
 
     $.extend(window.aiAssistant, {
+        closeSlashCommandMenu: function() {
+            $('#ai-assistant-command-menu').remove();
+            $('#ai-assistant-input').removeAttr('aria-controls');
+            this.slashCommandSelection = -1;
+        },
+
+        updateSlashCommandMenu: function(showAllThemes) {
+            this.closeSlashCommandMenu();
+            var $input = $('#ai-assistant-input');
+            var options = this.getSlashCommandOptions($input.val(), showAllThemes);
+            if (!options.length) return;
+            var $menu = $('<div id="ai-assistant-command-menu" class="ai-command-menu" role="group" aria-label="Chat commands"></div>');
+            options.forEach(function(option) {
+                var $button = $('<button type="button" class="ai-command-option"></button>');
+                $button.attr('data-command', option.command);
+                $button.append($('<strong></strong>').text(option.command));
+                $button.append($('<span></span>').text(option.label));
+                $menu.append($button);
+            });
+            $input.closest('.ai-assistant-input-area').append($menu);
+            $input.attr('aria-controls', 'ai-assistant-command-menu');
+        },
+
+        selectSlashCommand: function(command) {
+            var $input = $('#ai-assistant-input');
+            this.closeSlashCommandMenu();
+            $input.val(command === '/theme' ? '/theme ' : command).trigger('input').trigger('focus');
+            if (command !== '/theme') this.closeSlashCommandMenu();
+        },
+
+        handleSlashCommandKey: function(event) {
+            var $options = $('#ai-assistant-command-menu .ai-command-option');
+            if (!$options.length) return false;
+            if (event.key === 'Escape') {
+                this.closeSlashCommandMenu();
+            } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                var direction = event.key === 'ArrowDown' ? 1 : -1;
+                this.slashCommandSelection = (this.slashCommandSelection + direction + $options.length) % $options.length;
+                $options.removeClass('is-selected');
+                var $selected = $options.eq(this.slashCommandSelection).addClass('is-selected');
+                $selected[0].scrollIntoView({ block: 'nearest' });
+            } else if (event.key === 'Enter' && !event.shiftKey && this.slashCommandSelection >= 0) {
+                this.selectSlashCommand($options.eq(this.slashCommandSelection).attr('data-command'));
+            } else {
+                return false;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            return true;
+        },
+
         addMessage: function(role, content, extraClass, options) {
             var $messages = $('#ai-assistant-messages');
             if (extraClass && typeof extraClass === 'object') {

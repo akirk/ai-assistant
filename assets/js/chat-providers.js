@@ -419,13 +419,89 @@
             return true;
         },
 
-        sendMessage: async function() {
-            if (!this.canSendToConversation()) return;
+        getSlashCommandOptions: function(value, showAllThemes) {
+            var input = String(value || '').toLowerCase();
+            if (input.charAt(0) !== '/' || /[\r\n]/.test(input)) return [];
+            if (/^\/theme(?:\s|$)/.test(input)) {
+                var prefix = input.replace(/^\/theme\s*/, '');
+                var themes = aiAssistantConfig.assistantThemes || {};
+                return Object.keys(themes).map(function(id) {
+                    return { command: '/theme ' + id, label: themes[id] };
+                }).concat([{ command: '/theme default', label: 'Use site default' }]).filter(function(option) {
+                    return showAllThemes || option.command.slice(7).indexOf(prefix) === 0;
+                });
+            }
+            return '/theme'.indexOf(input) === 0
+                ? [{ command: '/theme', label: 'Change assistant theme' }] : [];
+        },
 
+        handleSlashCommand: async function(message) {
+            var match = message.match(/^\/(theme)(?:\s+(.*))?$/i);
+            if (!match) return false;
+            var themes = aiAssistantConfig.assistantThemes || {};
+            var argument = (match[2] || '').trim().toLowerCase();
+            if (!argument) {
+                $('#ai-assistant-input').val('/theme ');
+                this.updateSlashCommandMenu();
+                return true;
+            } else {
+                if (!Object.prototype.hasOwnProperty.call(themes, argument) && argument !== 'default') {
+                    this.updateSlashCommandMenu(true);
+                    return true;
+                }
+                if (this.isLoading || this.isUploadingFiles || this.slashCommandInProgress ||
+                    (this.pendingActions || []).length || (this.pendingToolChecks || 0) > 0) {
+                    this.addMessage('system', 'Finish the current action before switching themes.');
+                    return true;
+                }
+                if ((this.pendingAttachments || []).length) {
+                    this.addMessage('system', 'Send or remove your attachments before switching themes.');
+                    return true;
+                }
+                this.slashCommandInProgress = true;
+                try {
+                    if (this.messages.length && !this.conversationReadOnly && this.saveConversation) {
+                        var saved = await new Promise(function(resolve) {
+                            this.saveConversation(true, resolve);
+                        }.bind(this));
+                        if (!saved) throw new Error('Could not save your conversation. Please try again.');
+                    }
+                    var response = await $.ajax({
+                        url: aiAssistantConfig.ajaxUrl,
+                        method: 'POST',
+                        data: {
+                            action: 'ai_assistant_set_user_theme',
+                            _wpnonce: aiAssistantConfig.nonce,
+                            theme: argument
+                        }
+                    });
+                    if (!response.success) {
+                        throw new Error(response.data && response.data.message || 'Could not change theme.');
+                    }
+                    $('#ai-assistant-input').val('');
+                    if (this.clearDraft) this.clearDraft();
+                    window.location.reload();
+                } catch (error) {
+                    this.addMessage('error', error.message || 'Could not change theme. Please try again.');
+                } finally {
+                    this.slashCommandInProgress = false;
+                }
+                return true;
+            }
+            return true;
+        },
+
+        sendMessage: async function() {
             var $input = $('#ai-assistant-input');
             var message = $input.val().trim();
             var attachments = (this.pendingAttachments || []).slice();
 
+            if (message.charAt(0) === '/' && !/^\/theme(?:\s|$)/i.test(message) && this.getSlashCommandOptions(message).length) {
+                this.updateSlashCommandMenu();
+                return;
+            }
+            if (/^\/theme(?:\s|$)/i.test(message) && await this.handleSlashCommand(message)) return;
+            if (!this.canSendToConversation() || this.slashCommandInProgress) return;
             if (this.isUploadingFiles) return;
             if (!message && attachments.length === 0) return;
 

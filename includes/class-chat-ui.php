@@ -289,6 +289,9 @@ class Chat_UI {
         return [
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'currentUserId' => get_current_user_id(),
+            'assistantThemes' => array_map(static function(array $theme): string {
+                return (string) $theme['label'];
+            }, $this->get_assistant_themes()->get_themes()),
             'nonce' => wp_create_nonce('ai_assistant_chat'),
             'fileToolsUrl' => apply_filters('ai_assistant_file_tools_url', ''),
             'fileToolsToken' => apply_filters('ai_assistant_file_tools_token', ''),
