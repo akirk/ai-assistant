@@ -1,27 +1,13 @@
 ---
 title: Create a WordPress App Plugin
-description: Create an app-like WordPress plugin inside AI Assistant through the create-wp-app WordPress Ability API integration, without Composer
+description: Create an in-site WordPress app through the create-wp-app ability, without Composer
 category: apps
 requires_class: \Akirk\CreateWpApp\Scaffolder
 ---
 
 # Creating a WordPress App Plugin
 
-## Execution Environment
-
-This skill is for creating apps **inside AI Assistant's WordPress/browser environment**, where Composer is unavailable. The ability workflow, dependency copying, polyfill autoloader, and `-mywp` naming rules below belong to that environment.
-
-If you encounter this file while working in a **host CLI or coding-agent workspace with shell and Composer access**, follow the [create-wp-app CLI instructions](https://github.com/akirk/create-wp-app#usage) instead. For a new project, use:
-
-```bash
-composer create-project akirk/create-wp-app my-plugin
-```
-
-Use the requested project slug and URL path; the bridge's `-mywp` suffix is not a general create-wp-app convention. Follow the upstream non-interactive instructions when running without a terminal prompt. For an existing app, consult the conversion guidance rather than generating over it.
-
-An ability missing from a CLI session's connected service is not a reason to require plugin-internal PHP files, instantiate the bridge, or call `scaffold_app()` through `wp eval`. Do not switch a normal CLI project to the browser bridge's copy/polyfill mode merely because that ability is not exposed. Use an embedding API only when the user explicitly requests that integration or fallback.
-
-The remaining instructions apply to the in-site AI Assistant workflow.
+For in-site AI Assistant use without Composer. In a host CLI, use `composer create-project akirk/create-wp-app <slug>` instead; do not invoke the bridge through `wp eval` or inherit its `-mywp` suffix.
 
 Use this when the user asks to create an app, web app, "wp app", "WordPress app", WpApp app, or app-like WordPress plugin.
 
