@@ -116,7 +116,10 @@ class API_Handler {
             ]);
         }
 
-        $ability_id = sanitize_text_field(wp_unslash($_POST['ability'] ?? ''));
+        $ability_arguments = json_decode(wp_unslash($_POST['ability_arguments'] ?? '{}'), true);
+        $ability_arguments = is_array($ability_arguments) ? $ability_arguments : [];
+        $ability_arguments['ability'] = sanitize_text_field(wp_unslash($_POST['ability'] ?? ''));
+        $ability_id = Ability_Annotations::resolve_id($ability_arguments);
         if ($ability_id === '') {
             wp_send_json_error(['message' => 'Ability ID is required']);
         }

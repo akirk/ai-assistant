@@ -418,3 +418,37 @@ describe('local provider discovery visibility', () => {
         assert.equal(assistant.shouldDeferBrowserProviderStatusChecks(), false);
     });
 });
+
+it('retries failed generations without discarding completed tool exchanges or replaying tools', function() {
+    for (const anthropic of [false, true]) {
+        const assistant = loadCore();
+        const messages = anthropic
+            ? [{ role: 'user', content: 'Find trips' },
+                { role: 'assistant', content: [{ type: 'tool_use', id: 'trip', name: 'ability', input: {} }] },
+                { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'trip', content: '{"trips":[]}' }] }]
+            : [{ role: 'user', content: 'Find trips' },
+                { role: 'assistant', tool_calls: [{ id: 'trip', type: 'function', function: { name: 'ability', arguments: '{}' } }] },
+                { role: 'tool', tool_call_id: 'trip', content: '{"trips":[]}' }];
+        messages[2]._providerErrors = [{ content: 'Context exceeded', timestamp: 1 }];
+        assistant.messages = messages;
+        const before = JSON.stringify(messages);
+        let called = 0;
+        let removed = false;
+        Object.assign(assistant, {
+            rebuildMessagesUI() { assert.fail('Retry must not rebuild and replay pending tools'); },
+            showToolApprovalModal() {}, hideToolProgress() {}, archiveToolCards() {},
+            updateSummarizeVisibility() {}, updateExportButton() {}, updateTokenCount() {},
+            callLLM() { called++; assert.equal(JSON.stringify(this.messages), before); }
+        });
+        assistant.retryLastUserMessage({ length: 1, remove() { removed = true; } });
+        assert.equal(called, 1);
+        assert.equal(removed, true);
+        assert.equal(assistant.messages, messages);
+        assistant.isLoading = true;
+        assistant.retryLastUserMessage();
+        assistant.isLoading = false;
+        assistant.conversationReadOnly = true;
+        assistant.retryLastUserMessage();
+        assert.equal(called, 1);
+    }
+});

@@ -10,6 +10,20 @@ if (!defined('ABSPATH')) {
  */
 class Ability_Annotations {
 
+    /** Recover one unambiguous registered ID from a mislabeled top-level parameter. */
+    public static function resolve_id(array $arguments): string {
+        if (isset($arguments['ability']) && is_string($arguments['ability']) && trim($arguments['ability']) !== '') {
+            return $arguments['ability'];
+        }
+        if (!function_exists('wp_get_ability')) return '';
+        $ids = [];
+        foreach ($arguments as $key => $value) {
+            if (in_array($key, ['action', 'arguments', 'ability'], true) || !is_string($value)) continue;
+            if (wp_get_ability($value) !== null) $ids[$value] = true;
+        }
+        return count($ids) === 1 ? (string) array_key_first($ids) : '';
+    }
+
     public static function get($ability): array {
         $annotations = [];
 
