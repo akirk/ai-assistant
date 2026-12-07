@@ -1,11 +1,13 @@
 ---
 title: Create a WordPress App Plugin
-description: Create an app-like WordPress plugin through the create-wp-app WordPress Ability API integration
+description: Create an in-site WordPress app through the create-wp-app ability, without Composer
 category: apps
 requires_class: \Akirk\CreateWpApp\Scaffolder
 ---
 
 # Creating a WordPress App Plugin
+
+For in-site AI Assistant use without Composer. In a host CLI, use `composer create-project akirk/create-wp-app <slug>` instead; do not invoke the bridge through `wp eval` or inherit its `-mywp` suffix.
 
 Use this when the user asks to create an app, web app, "wp app", "WordPress app", WpApp app, or app-like WordPress plugin.
 
