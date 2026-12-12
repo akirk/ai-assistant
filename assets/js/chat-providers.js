@@ -1779,7 +1779,7 @@
             }
 
             // Try preserving collection membership before limiting array lengths.
-            var collectionJson = this.compactSharedArrayStrings(result, limits, options.toolUseId, inspectionMetadata);
+            var collectionJson = this.compactSharedArrayStrings(JSON.parse(originalJson), limits, options.toolUseId, inspectionMetadata);
             if (collectionJson !== null) {
                 return collectionJson;
             }
