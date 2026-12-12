@@ -902,6 +902,43 @@ describe('provider request message sanitization', function() {
         assert.equal(parsed.size, originalContent.length);
     });
 
+    it('preserves every record by sharing the string budget across common large fields', function() {
+        const assistant = loadProvidersMixin({ aiAssistantConfig: { maxToolResultChars: 8192 } });
+        const original = { records: Array.from({ length: 12 }, (_, index) => ({
+            id: index + 1,
+            label: 'Record ' + (index + 1),
+            payload: 'Start ' + index + ' ' + 'x'.repeat(4000) + ' End ' + index,
+            details: 'Other ' + index + ' ' + 'y'.repeat(2000)
+        })) };
+        const before = JSON.stringify(original);
+        const content = assistant.stringifyToolResultForProvider(original, 'openai', undefined, { toolUseId: 'call_records' });
+        const parsed = JSON.parse(content);
+
+        assert.deepEqual(parsed.records.map(record => record.id), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+        assert.ok(content.length <= 8192);
+        parsed.records.forEach((record, index) => {
+            assert.equal(record.label, 'Record ' + (index + 1));
+            assert.ok(record.payload.startsWith('Start ' + index + ' '));
+            assert.ok(record.payload.endsWith(' End ' + index));
+            assert.match(record.payload, /truncated/);
+            assert.match(record.details, /truncated/);
+        });
+        assert.equal(parsed._ai_assistant_compacted.inspect_tool_result.tool_use_id, 'call_records');
+        assert.equal(JSON.stringify(original), before);
+    });
+
+    it('falls back to item omission when shared string previews cannot fit', function() {
+        const assistant = loadProvidersMixin({ aiAssistantConfig: { maxToolResultChars: 4096 } });
+        const original = { records: Array.from({ length: 100 }, (_, index) => ({
+            id: index + 1, payload: 'Record ' + index + ' ' + 'x'.repeat(2000)
+        })) };
+        const parsed = JSON.parse(assistant.stringifyToolResultForProvider(original, 'openai', undefined, { toolUseId: 'call_many' }));
+
+        assert.ok(parsed.records.length < 100);
+        assert.ok(parsed.records.some(record => record._omitted_items > 0));
+        assert.equal(parsed._ai_assistant_compacted.inspect_tool_result.tool_use_id, 'call_many');
+    });
+
     it('does not truncate a large string field when the whole tool result fits', function() {
         const assistant = loadProvidersMixin({
             aiAssistantConfig: {

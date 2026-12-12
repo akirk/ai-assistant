@@ -56,6 +56,8 @@ The plugin temporarily keeps original results in the browser so the model can in
 
 ## Keep useful working context
 
+Before limiting array lengths, the plugin tries to preserve every record by shortening large string fields shared by all objects in an array. This is structural: it does not depend on field names such as `content` or `body`. It selects the largest shared preview allowance that fits the result budget, including retrieval hints, while retaining at least 256 characters per preview. If those previews still do not fit, the existing structural compaction applies. The full values remain available through `inspect_tool_result` using the original array indexes and field paths.
+
 Once the model has used a large tool result, AI Assistant can leave it out of later requests while retaining useful smaller results, such as task instructions and the inputs a plugin action accepts. It also retains recent file excerpts to help the model avoid reading the same passages repeatedly. When a file changes, the plugin stops reusing outdated excerpts so the model can read the current content.
 
 ## Reshape repeated tool exchanges
