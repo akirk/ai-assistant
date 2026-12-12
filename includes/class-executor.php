@@ -301,6 +301,10 @@ class Executor {
         if ($ability === null || !method_exists($ability, 'execute')) throw new \Exception('Ability not executable: ' . $id);
         $result = $ability->execute($arguments);
         if (is_wp_error($result)) throw new \Exception($result->get_error_message());
+        // Match the Abilities REST API when returning results through our own transport.
+        if (function_exists('wp_prepare_json_value_for_client') && method_exists($ability, 'get_output_schema')) {
+            $result = wp_prepare_json_value_for_client($result, $ability->get_output_schema());
+        }
         return ['ability' => $id, 'result' => $result];
     }
 
