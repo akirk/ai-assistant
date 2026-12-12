@@ -4220,10 +4220,16 @@ PROMPT;
             ], 500);
         }
 
+        // Preserve schema-declared empty objects in sample JSON, as the REST API does.
+        $client_result = $result;
+        if (function_exists('wp_prepare_json_value_for_client') && method_exists($ability, 'get_output_schema')) {
+            $client_result = wp_prepare_json_value_for_client($result, $ability->get_output_schema());
+        }
+
         $response = [
             'ability' => $ability_id,
             'input'   => $input,
-            'result'  => $result,
+            'result'  => $client_result,
         ];
 
         $instructions = apply_filters('ai_assistant_ability_instructions', '', $ability_id, (array) $sample_arguments, $result);
