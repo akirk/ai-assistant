@@ -322,7 +322,9 @@
             $(document).on('pointerdown', '.ai-command-option', function(e) {
                 e.preventDefault();
             });
-            $(document).on('click', '.ai-command-option', function() {
+            $(document).on('click', '.ai-command-option', function(e) {
+                // Selection replaces the menu, detaching the click target before the outside-click handler runs.
+                e.stopPropagation();
                 self.selectSlashCommand($(this).attr('data-command'));
             });
             $(document).on('click', function(e) {
