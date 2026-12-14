@@ -1027,6 +1027,65 @@
             return compacted;
         },
 
+        truncateSharedArrayStrings: function(value, maxChars) {
+            if (!value || typeof value !== 'object') {
+                return value;
+            }
+
+            if (Array.isArray(value)) {
+                // Keep a useful preview per field. No field names or domain knowledge
+                // are needed: every record must have a large string at the same key.
+                var records = value.length > 1 && value.every(function(item) {
+                    return item && typeof item === 'object' && !Array.isArray(item);
+                });
+                var sharedKeys = records ? Object.keys(value[0]).filter(function(key) {
+                    return value.every(function(item) {
+                        return Object.prototype.hasOwnProperty.call(item, key) &&
+                            typeof item[key] === 'string' && item[key].length > 256;
+                    });
+                }) : [];
+
+                return value.map(function(item) {
+                    var compacted = this.truncateSharedArrayStrings(item, maxChars);
+                    sharedKeys.forEach(function(key) {
+                        compacted[key] = this.truncateProviderString(item[key], maxChars);
+                    }, this);
+                    return compacted;
+                }, this);
+            }
+
+            var output = {};
+            Object.keys(value).forEach(function(key) {
+                output[key] = this.truncateSharedArrayStrings(value[key], maxChars);
+            }, this);
+            return output;
+        },
+
+        compactSharedArrayStrings: function(value, limits, toolUseId, metadata) {
+            var minimum = 256;
+            var maximum = Math.max(minimum, limits.maxStringChars);
+            var best = null;
+            // Find the largest common preview allowance that fits the whole result,
+            // including retrieval hints. If minimum previews do not fit, use the
+            // existing structural compactor instead of discarding content here.
+            while (minimum <= maximum) {
+                var allowance = best === null ? minimum : Math.floor((minimum + maximum) / 2);
+                var compacted = this.truncateSharedArrayStrings(value, allowance);
+                if (toolUseId) {
+                    compacted = this.addToolInspectionHint(compacted, toolUseId, metadata);
+                }
+                var json = this.safeJsonStringify(compacted);
+                if (json.length > limits.maxResultChars) {
+                    if (best === null) return null;
+                    maximum = allowance - 1;
+                } else {
+                    best = json;
+                    minimum = allowance + 1;
+                }
+            }
+            return best;
+        },
+
         createLargeStringSignature: function(text) {
             text = String(text || '');
 
@@ -1717,6 +1776,12 @@
 
             if (originalJson.length <= limits.maxResultChars) {
                 return originalJson;
+            }
+
+            // Try preserving collection membership before limiting array lengths.
+            var collectionJson = this.compactSharedArrayStrings(JSON.parse(originalJson), limits, options.toolUseId, inspectionMetadata);
+            if (collectionJson !== null) {
+                return collectionJson;
             }
 
             result = this.dedupeLargeProviderStrings(result);
