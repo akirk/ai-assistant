@@ -25,14 +25,14 @@ class Conversations_App {
             self::URL_PATH,
             [
                 'app_name' => 'AI Assistant',
-                'app_icon' => $icon['dashicon'],
-                'app_icon_background' => $icon['icon_background'],
-                'app_icon_color' => $icon['icon_color'],
-                'app_icon_shadow' => $icon['icon_shadow'],
+                'app_icon' => $icon['icon_url'],
                 'require_capability' => 'edit_posts',
             ]
         );
         $this->app->init();
+
+        // Keep our capability-checked My Apps entry without disabling OpenStation's launcher.
+        remove_filter('my_apps_plugins', [$this->app, 'register_my_apps']);
     }
 
     public function is_available(): bool {
