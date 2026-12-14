@@ -30,8 +30,6 @@ class Conversations_App {
                 'app_icon_color' => $icon['icon_color'],
                 'app_icon_shadow' => $icon['icon_shadow'],
                 'require_capability' => 'edit_posts',
-                'admin_bar_app_link' => false,
-                'my_apps' => false,
             ]
         );
         $this->app->init();
