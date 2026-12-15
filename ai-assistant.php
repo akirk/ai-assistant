@@ -122,6 +122,27 @@ final class AI_Assistant {
      */
     public function register_my_apps_integration() {
         add_filter('my_apps_plugins', [$this, 'register_my_apps_icon']);
+        add_filter('my_apps_widgets', [$this, 'register_my_apps_widgets']);
+    }
+
+    private function can_use_launcher(): bool {
+        return current_user_can('edit_posts') && (
+            current_user_can('ai_assistant_full')
+            || current_user_can('ai_assistant_read_only')
+            || current_user_can('ai_assistant_chat_only')
+        );
+    }
+
+    public function register_my_apps_widgets(array $widgets): array {
+        if ($this->can_use_launcher()) {
+            $widgets['ai-assistant-recent'] = [
+                'app' => 'ai-assistant',
+                'name' => __('Recent conversation', 'ai-assistant'),
+                'layout' => 'conversation',
+                'callback' => [$this->conversations, 'recent_conversation_widget'],
+            ];
+        }
+        return $widgets;
     }
 
     /**
@@ -141,14 +162,7 @@ final class AI_Assistant {
             return $apps;
         }
 
-        if (
-            !current_user_can('edit_posts')
-            || (
-                !current_user_can('ai_assistant_full')
-                && !current_user_can('ai_assistant_read_only')
-                && !current_user_can('ai_assistant_chat_only')
-            )
-        ) {
+        if (!$this->can_use_launcher()) {
             return $apps;
         }
 
