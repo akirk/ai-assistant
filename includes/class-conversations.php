@@ -1643,6 +1643,57 @@ class Conversations {
         ]);
     }
 
+    public function recent_conversation_widget(): array {
+        $posts = get_posts([
+            'post_type' => self::POST_TYPE,
+            'post_status' => 'publish',
+            'author' => get_current_user_id(),
+            'has_password' => false,
+            'posts_per_page' => 1,
+            'orderby' => 'modified',
+            'order' => 'DESC',
+        ]);
+        if (!$posts || (int) $posts[0]->post_author !== get_current_user_id()) {
+            return [];
+        }
+
+        $post = $posts[0];
+        $messages = $this->get_messages($post);
+        if (!is_array($messages)) {
+            return [];
+        }
+
+        $answer = '';
+        // Walk back to the last complete exchange. Ignore tool traffic and non-text blocks.
+        foreach (array_reverse($messages) as $message) {
+            $role = $message['role'] ?? '';
+            if (!in_array($role, ['user', 'assistant'], true)) {
+                continue;
+            }
+            $content = $message['content'] ?? '';
+            if (is_array($content)) {
+                $content = array_filter($content, static function ($block) {
+                    return is_array($block) && ($block['type'] ?? '') === 'text';
+                });
+            }
+            $text = $this->message_content_to_plain_text($content);
+            if ($text === '') {
+                continue;
+            }
+            if ($role === 'assistant' && $answer === '') {
+                $answer = wp_trim_words($text, 32, '…');
+            } elseif ($role === 'user' && $answer !== '') {
+                return [
+                    'title' => $post->post_title,
+                    'url' => Conversations_App::get_conversation_url($post->ID),
+                    'question' => wp_trim_words($text, 18, '…'),
+                    'answer' => $answer,
+                ];
+            }
+        }
+        return [];
+    }
+
     public function ajax_list_conversations() {
         check_ajax_referer('ai_assistant_chat', '_wpnonce');
 
