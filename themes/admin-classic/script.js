@@ -207,7 +207,7 @@
             '<div class="ai-assistant-standalone-links">' +
                 '<div id="ai-assistant-standalone-trigger" class="ai-assistant-standalone-trigger hide-if-no-js">' +
                     '<button type="button" aria-controls="ai-assistant-standalone-panel" aria-expanded="false"' + buttonMenuAttrs + '>' +
-                        (isSidebar ? conversationsIcon() + '<span>AI</span>' : escapeHtml(text('buttonText', 'AI Assistant'))) +
+                        (isSidebar ? conversationsIcon() + '<span>' + escapeHtml(text('buttonText', 'AI Assistant')) + '</span>' : escapeHtml(text('buttonText', 'AI Assistant'))) +
                     '</button>' +
                 '</div>' +
                 floatingButtonMenuHtml() +

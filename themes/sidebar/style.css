@@ -93,21 +93,6 @@ body .ai-assistant-standalone-wrap.ai-assistant-sidebar-wrap {
     color: #111827 !important;
 }
 
-@media screen and (max-width: 600px) {
-    .ai-assistant-sidebar-wrap .ai-assistant-standalone-links {
-        top: var(--ai-assistant-sidebar-latch-top, auto) !important;
-        bottom: auto !important;
-        right: 16px !important;
-    }
-
-    .ai-assistant-sidebar-wrap .ai-assistant-standalone-trigger button {
-        min-height: 48px !important;
-        min-width: 48px !important;
-        border-radius: 999px !important;
-        flex-direction: row !important;
-    }
-}
-
 .ai-assistant-sidebar-wrap .ai-assistant-standalone-panel .ai-assistant-header {
     flex-wrap: wrap !important;
 }
@@ -127,17 +112,17 @@ body .ai-assistant-standalone-wrap.ai-assistant-sidebar-wrap {
     cursor: grabbing !important;
 }
 
-@media screen and (min-width: 601px) {
-    .ai-assistant-sidebar-wrap .ai-assistant-standalone-trigger button {
-        min-width: 30px !important;
-        padding: 10px 6px !important;
-        gap: 8px !important;
-    }
+/* Keep the edge tab and rotated label consistent on desktop and mobile. */
+.ai-assistant-sidebar-wrap .ai-assistant-standalone-trigger button {
+    min-width: 30px !important;
+    padding: 10px 6px !important;
+    gap: 8px !important;
+}
 
-    .ai-assistant-sidebar-wrap .ai-assistant-standalone-trigger button span {
-        writing-mode: vertical-rl !important;
-        text-orientation: mixed !important;
-    }
+.ai-assistant-sidebar-wrap .ai-assistant-standalone-trigger button span {
+    writing-mode: vertical-rl !important;
+    text-orientation: mixed !important;
+    white-space: nowrap !important;
 }
 
 .ai-assistant-sidebar-wrap #ai-assistant-sidebar-resize {
