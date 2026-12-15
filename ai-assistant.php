@@ -139,6 +139,7 @@ final class AI_Assistant {
                 'app' => 'ai-assistant',
                 'name' => __('Recent conversation', 'ai-assistant'),
                 'layout' => 'conversation',
+                'icon_background' => 'linear-gradient(135deg, #19d5bd, #006c89)',
                 'callback' => [$this->conversations, 'recent_conversation_widget'],
             ];
         }
