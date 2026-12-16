@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: AI Assistant 1.1.1\n"
+"Project-Id-Version: AI Assistant 1.2.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ai-assistant\n"
 "Last-Translator: AI Assistant contributors\n"
 "Language-Team: German\n"
