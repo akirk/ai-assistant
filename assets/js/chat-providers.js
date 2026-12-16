@@ -3307,9 +3307,9 @@
             return /^gpt-(?:6(?:\.\d+)?|5\.6)(?:-|$)/.test(model || '');
         },
 
-        buildOpenAIResponsesPayload: function(payload) {
+        buildOpenAIResponsesPayload: function(payload, history) {
             var input = [];
-            var history = this.messages || [];
+            history = history || this.messages || [];
             (payload.messages || []).forEach(function(message) {
                 if (message.role === 'tool') {
                     input.push({ type: 'function_call_output', call_id: message.tool_call_id, output: message.content || '' });
