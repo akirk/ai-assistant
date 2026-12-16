@@ -2017,53 +2017,57 @@ describe('provider context recovery', function() {
 });
 
 describe('provider token usage capture', function() {
-    it('omits Anthropic prompt caching by default', async function() {
-        let payload = null;
-        const assistant = Object.assign(loadProvidersMixin(), {
-            messages: [{ role: 'user', content: 'Hello' }],
-            systemPrompt: 'System',
-            conversationModel: 'claude-test',
-            abortController: null,
-            getModel() {
-                return 'fallback-model';
-            },
-            getApiKey() {
-                return 'test-key';
-            },
-            getProviderEndpoint() {
-                return 'https://example.test/v1/messages';
-            },
-            getTools() {
-                return [];
-            },
-            fetchLLMProvider(provider, endpoint, headers, requestPayload) {
-                payload = requestPayload;
-                return Promise.resolve({ ok: true });
-            },
-            async *readSSEStream() {
-                yield { type: 'content_block_start', content_block: { type: 'text', text: '' } };
-                yield { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Hi' } };
-                yield { type: 'content_block_stop' };
-                yield { type: 'message_stop' };
-            },
-            startReply() {
-                return { remove() {} };
-            },
-            updateReply() {},
-            finalizeReply() {},
-            updateTokenCount() {},
-            autoSaveConversation() {},
-            processToolCalls() {},
-            sendQueuedMessagesIfAvailable() {
-                return false;
-            },
-            setLoading() {}
+    for (const model of ['claude-fable-5-2', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-sonnet-4-6']) {
+        it(`builds ${model} requests without prompt caching by default`, async function() {
+            let payload = null;
+            const assistant = Object.assign(loadProvidersMixin(), {
+                messages: [{ role: 'user', content: 'Hello' }],
+                systemPrompt: 'System',
+                conversationModel: model,
+                abortController: null,
+                getModel() {
+                    return 'fallback-model';
+                },
+                getApiKey() {
+                    return 'test-key';
+                },
+                getProviderEndpoint() {
+                    return 'https://example.test/v1/messages';
+                },
+                getTools() {
+                    return [{ name: 'ability', input_schema: { type: 'object', properties: {} } }];
+                },
+                fetchLLMProvider(provider, endpoint, headers, requestPayload) {
+                    payload = requestPayload;
+                    return Promise.resolve({ ok: true });
+                },
+                async *readSSEStream() {
+                    yield { type: 'content_block_start', content_block: { type: 'text', text: '' } };
+                    yield { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Hi' } };
+                    yield { type: 'content_block_stop' };
+                    yield { type: 'message_stop' };
+                },
+                startReply() {
+                    return { remove() {} };
+                },
+                updateReply() {},
+                finalizeReply() {},
+                updateTokenCount() {},
+                autoSaveConversation() {},
+                processToolCalls() {},
+                sendQueuedMessagesIfAvailable() {
+                    return false;
+                },
+                setLoading() {}
+            });
+
+            await assistant.callAnthropic();
+
+            assert.strictEqual(payload.model, model);
+            assert.strictEqual(payload.tools[0].name, 'ability');
+            assert.strictEqual(payload.cache_control, undefined);
         });
-
-        await assistant.callAnthropic();
-
-        assert.strictEqual(payload.cache_control, undefined);
-    });
+    }
 
     it('enables Anthropic prompt caching when configured', async function() {
         let payload = null;
@@ -2596,7 +2600,7 @@ describe('OpenAI Responses compatibility', function() {
 });
 
 for (const proxy of [false, true]) {
-    for (const model of ['gpt-6-sol', 'gpt-6-luna', 'gpt-6-sol-2026-10-01', 'gpt-6.1-sol', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-5.6-sol']) {
+    for (const model of ['gpt-6-sol', 'gpt-6-luna', 'gpt-6-sol-2026-10-01', 'gpt-6.1-sol', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-5.6-sol']) {
         it(`runs ${model} Responses tool rounds over ${proxy ? 'proxy' : 'direct'} transport`, async function() {
             const requests = [];
             const assistant = Object.assign(loadProvidersMixin({
@@ -2641,9 +2645,9 @@ for (const proxy of [false, true]) {
 }
 
 it('uses Responses for new-model summaries and preserves legacy summary requests', async function() {
-    for (const model of ['gpt-6.1-sol', 'gpt-4o']) {
+    for (const model of ['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-4o']) {
         const assistant = loadProvidersMixin();
-        const responses = model === 'gpt-6.1-sol';
+        const responses = model !== 'gpt-4o';
         assistant.getApiKey = () => 'test';
         assistant.getProviderEndpoint = () => 'https://example.test/v1/chat/completions';
         assistant.fetchLLMProvider = async (provider, endpoint, headers, payload) => {

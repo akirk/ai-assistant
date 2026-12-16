@@ -37,3 +37,15 @@ workflow deliberately does not claim that coverage.
 Upstream public schemas and model catalogs can support a separate drift monitor
 without API keys, but changes there are review signals rather than proof of
 model compatibility. They may also lag a rollout or omit model-specific rules.
+
+## Model cases reviewed December 16, 2026
+
+The Responses tool-round matrix includes GPT-6.3 Astra, GPT-6.2 Astra/Sol,
+GPT-6.1 Sol, GPT-6 Sol/Luna, a dated GPT-6 Sol ID, and GPT-5.6 Sol.
+Summary coverage includes GPT-6.3 Astra and GPT-6.2 Sol alongside older cases.
+Anthropic request construction covers Claude Fable 5.2, Opus 5.5, Sonnet 5.5,
+and Haiku 5.5, retaining Sonnet 4.6 as a regression case.
+
+Model IDs were checked against the [OpenAI latest-model guide](https://developers.openai.com/api/docs/guides/latest-model)
+and [Claude model overview](https://platform.claude.com/docs/en/models/overview).
+These remain offline protocol tests, not live model certification.
