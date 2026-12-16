@@ -744,8 +744,9 @@
 
         fetchLLMProvider: function(provider, endpoint, headers, payload, signal) {
             // GPT-6 Sol/Luna default to reasoning, which Chat Completions cannot
-            // combine with function tools. Apply this before either transport.
-            if (provider === 'openai' && payload &&
+            // combine with function tools. Responses supports reasoning with tools
+            // and must not receive Chat Completions parameters.
+            if (provider === 'openai' && payload && !Array.isArray(payload.input) &&
                 /^gpt-6-(sol|luna)(?:-\d{4}-\d{2}-\d{2})?$/.test(payload.model || '') &&
                 Array.isArray(payload.tools) && payload.tools.some(function(tool) {
                     return tool.type === 'function';

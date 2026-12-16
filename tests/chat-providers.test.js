@@ -2596,46 +2596,48 @@ describe('OpenAI Responses compatibility', function() {
 });
 
 for (const proxy of [false, true]) {
-    it(`runs Responses tool rounds over ${proxy ? 'proxy' : 'direct'} transport`, async function() {
-        const requests = [];
-        const assistant = Object.assign(loadProvidersMixin({
-            aiAssistantConfig: { ajaxUrl: '/ajax', nonce: 'test' },
-            fetch(url, options) {
-                requests.push({ url, payload: JSON.parse(proxy ? options.body.get('body') : options.body) });
-                return Promise.resolve({ ok: true });
-            }
-        }), {
-            messages: [{ role: 'user', content: 'List abilities' }], systemPrompt: 'Help',
-            conversationModel: 'gpt-6.1-sol', conversationId: 1,
-            getModel() { return this.conversationModel; }, getApiKey() { return 'test'; },
-            getProviderEndpoint() { return 'https://example.test/v1/chat/completions'; },
-            getToolsOpenAI() { return [{ type: 'function', function: { name: 'ability', parameters: { type: 'object' } } }]; },
-            shouldProxyProvider() { return proxy; },
-            async *readSSEStream() {
-                yield { type: 'response.output_item.added', output_index: 1, item: { type: 'function_call', call_id: 'call_1', name: 'ability' } };
-                yield { type: 'response.function_call_arguments.delta', output_index: 1, delta: '{"action":"list"}' };
-                yield { type: 'response.completed', response: { output: [{ type: 'reasoning', id: 'rs_1', summary: [], encrypted_content: 'opaque' }] } };
-            },
-            startReply() { return { remove() {} }; }, updateReply() {}, finalizeReply() {},
-            updateTokenCount() {}, autoSaveConversation() {}, showToolProgress() {}, updateToolCardDescription() {},
-            processToolCalls(calls) { this.executed = calls; },
-            setLoading() {}, addMessage(role, error) { assert.fail(error); }
+    for (const model of ['gpt-6-sol', 'gpt-6-luna', 'gpt-6-sol-2026-10-01', 'gpt-6.1-sol', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-5.6-sol']) {
+        it(`runs ${model} Responses tool rounds over ${proxy ? 'proxy' : 'direct'} transport`, async function() {
+            const requests = [];
+            const assistant = Object.assign(loadProvidersMixin({
+                aiAssistantConfig: { ajaxUrl: '/ajax', nonce: 'test' },
+                fetch(url, options) {
+                    requests.push({ url, payload: JSON.parse(proxy ? options.body.get('body') : options.body) });
+                    return Promise.resolve({ ok: true });
+                }
+            }), {
+                messages: [{ role: 'user', content: 'List abilities' }], systemPrompt: 'Help',
+                conversationModel: model, conversationId: 1,
+                getModel() { return this.conversationModel; }, getApiKey() { return 'test'; },
+                getProviderEndpoint() { return 'https://example.test/v1/chat/completions'; },
+                getToolsOpenAI() { return [{ type: 'function', function: { name: 'ability', parameters: { type: 'object' } } }]; },
+                shouldProxyProvider() { return proxy; },
+                async *readSSEStream() {
+                    yield { type: 'response.output_item.added', output_index: 1, item: { type: 'function_call', call_id: 'call_1', name: 'ability' } };
+                    yield { type: 'response.function_call_arguments.delta', output_index: 1, delta: '{"action":"list"}' };
+                    yield { type: 'response.completed', response: { output: [{ type: 'reasoning', id: 'rs_1', summary: [], encrypted_content: 'opaque' }] } };
+                },
+                startReply() { return { remove() {} }; }, updateReply() {}, finalizeReply() {},
+                updateTokenCount() {}, autoSaveConversation() {}, showToolProgress() {}, updateToolCardDescription() {},
+                processToolCalls(calls) { this.executed = calls; },
+                setLoading() {}, addMessage(role, error) { assert.fail(error); }
+            });
+            await assistant.callOpenAI();
+            assert.equal(requests[0].url, proxy ? '/ajax?action=ai_assistant_llm_proxy&_wpnonce=test&provider=openai' : 'https://example.test/v1/responses');
+            assert.equal(requests[0].payload.tools[0].name, 'ability');
+            assert.equal(requests[0].payload.reasoning_effort, undefined);
+            assert.equal(assistant.executed[0].arguments.action, 'list');
+            assert.equal(assistant.messages[1]._openaiReasoning[0].encrypted_content, 'opaque');
+            assistant.messages.push({ role: 'tool', tool_call_id: 'call_1', content: '{"abilities":[]}' });
+            await assistant.callOpenAI();
+            const input = requests[1].payload.input;
+            const reasoningIndex = input.findIndex(item => item.type === 'reasoning');
+            assert.ok(reasoningIndex >= 0);
+            assert.equal(input[reasoningIndex + 1].type, 'function_call');
+            assert.equal(input[reasoningIndex + 2].type, 'function_call_output');
+            assert.equal(assistant.lastProviderRequest.json, JSON.stringify(requests[1].payload));
         });
-        await assistant.callOpenAI();
-        assert.equal(requests[0].url, proxy ? '/ajax?action=ai_assistant_llm_proxy&_wpnonce=test&provider=openai' : 'https://example.test/v1/responses');
-        assert.equal(requests[0].payload.tools[0].name, 'ability');
-        assert.equal(requests[0].payload.reasoning_effort, undefined);
-        assert.equal(assistant.executed[0].arguments.action, 'list');
-        assert.equal(assistant.messages[1]._openaiReasoning[0].encrypted_content, 'opaque');
-        assistant.messages.push({ role: 'tool', tool_call_id: 'call_1', content: '{"abilities":[]}' });
-        await assistant.callOpenAI();
-        const input = requests[1].payload.input;
-        const reasoningIndex = input.findIndex(item => item.type === 'reasoning');
-        assert.ok(reasoningIndex >= 0);
-        assert.equal(input[reasoningIndex + 1].type, 'function_call');
-        assert.equal(input[reasoningIndex + 2].type, 'function_call_output');
-        assert.equal(assistant.lastProviderRequest.json, JSON.stringify(requests[1].payload));
-    });
+    }
 }
 
 it('uses Responses for new-model summaries and preserves legacy summary requests', async function() {
