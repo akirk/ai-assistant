@@ -470,7 +470,8 @@
                 messages.push({
                     role: 'assistant',
                     content: finalText || null,
-                    tool_calls: this.buildOpenAIToolCalls(response.toolCalls)
+                    tool_calls: this.buildOpenAIToolCalls(response.toolCalls),
+                    _openaiReasoning: response.reasoning || []
                 });
 
                 for (var i = 0; i < response.toolCalls.length; i++) {
@@ -591,6 +592,8 @@
         callDelegateOpenAI: async function(provider, model, systemPrompt, messages, tools) {
             var endpoint = (this.getProviderEndpoint(provider) || this.getProviderEndpoint('openai') || 'https://api.openai.com/v1/chat/completions');
             var apiKey = this.getApiKey(provider) || this.getApiKey('openai');
+            var useResponses = provider === 'openai' && this.usesOpenAIResponses(model);
+            if (useResponses) endpoint = endpoint.replace(/\/chat\/completions\/?$/, '/responses');
             var payload = {
                 model: model,
                 messages: [{ role: 'system', content: systemPrompt }].concat(messages)
@@ -598,6 +601,7 @@
             if (tools && tools.length > 0) {
                 payload.tools = this.getOpenAIToolsForDelegate(tools);
             }
+            if (useResponses) payload = this.buildOpenAIResponsesPayload(payload, messages);
 
             var response = await this.fetchLLMProvider(
                 provider,
@@ -614,6 +618,27 @@
             }
 
             var data = await response.json();
+            if (useResponses) {
+                if (data.status !== 'completed') {
+                    throw new Error(data.error && data.error.message || 'Delegate response did not complete');
+                }
+                return {
+                    content: (data.output || []).filter(function(item) {
+                        return item.type === 'message';
+                    }).map(function(item) {
+                        return (item.content || []).filter(function(part) {
+                            return part.type === 'output_text';
+                        }).map(function(part) { return part.text; }).join('');
+                    }).join('\n').trim(),
+                    toolCalls: (data.output || []).filter(function(item) {
+                        return item.type === 'function_call';
+                    }).map(function(item) {
+                        return { id: item.call_id, name: item.name, arguments: safeJsonParse(item.arguments, {}) };
+                    }),
+                    reasoning: (data.output || []).filter(function(item) { return item.type === 'reasoning'; }),
+                    usage: data.usage || null
+                };
+            }
             var message = data.choices && data.choices[0] && data.choices[0].message || {};
             return this.normalizeDelegateOpenAIMessage(message, data.usage || null);
         },

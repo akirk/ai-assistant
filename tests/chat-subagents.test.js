@@ -57,6 +57,7 @@ function loadSubagentsMixin(configOverrides) {
     vm.createContext(context);
     [
         '../assets/js/chat-tools.js',
+        '../assets/js/chat-providers.js',
         '../assets/js/chat-subagents.js'
     ].forEach(file => {
         vm.runInContext(fs.readFileSync(path.join(__dirname, file), 'utf8'), context);
@@ -405,5 +406,56 @@ describe('delegate subagents', function() {
         assert.equal(result.omitted.round_limit_reached, true);
         assert.equal(result.omitted.final_synthesis, true);
         assert.equal(result.omitted.tool_result_count, maxRounds);
+    });
+});
+
+
+describe('delegate OpenAI API routing', function() {
+    it('uses Responses and preserves reasoning and call IDs through a tool round', async function() {
+        const assistant = loadSubagentsMixin();
+        assistant.getProviderEndpoint = () => 'https://example.test/v1/chat/completions';
+        assistant.getApiKey = () => 'test-key';
+        assistant.messages = [{ role: 'assistant', tool_calls: [{ id: 'call_1' }], _openaiReasoning: [{ type: 'reasoning', id: 'unrelated' }] }];
+        const requests = [];
+        const reasoning = { type: 'reasoning', id: 'rs_1', summary: [], encrypted_content: 'opaque' };
+        assistant.fetchLLMProvider = async function(provider, endpoint, headers, payload) {
+            requests.push({ endpoint, payload: JSON.parse(JSON.stringify(payload)) });
+            return { ok: true, json: async () => ({ status: 'completed', output: requests.length === 1 ? [
+                reasoning,
+                { type: 'function_call', id: 'fc_1', call_id: 'call_1', name: 'find', arguments: '{"text":"stub"}' }
+            ] : [{ type: 'message', content: [{ type: 'output_text', text: 'Found the stub rule.' }] }], usage: { input_tokens: 10, output_tokens: 5 } }) };
+        };
+        const tools = [{ name: 'find', description: 'Find code', input_schema: { type: 'object', properties: {} } }];
+        const messages = [{ role: 'user', content: 'Find stub rules' }];
+        const first = await assistant.callDelegateOpenAI('openai', 'gpt-6.2-sol', 'Inspect code', messages, tools);
+        assert.deepEqual(JSON.parse(JSON.stringify(first.toolCalls)), [{ id: 'call_1', name: 'find', arguments: { text: 'stub' } }]);
+        messages.push({ role: 'assistant', content: null, tool_calls: assistant.buildOpenAIToolCalls(first.toolCalls), _openaiReasoning: first.reasoning });
+        messages.push({ role: 'tool', tool_call_id: 'call_1', content: '{"matches":["stub.php"]}' });
+        const final = await assistant.callDelegateOpenAI('openai', 'gpt-6.2-sol', 'Inspect code', messages, []);
+        assert.equal(final.content, 'Found the stub rule.');
+        assert.equal(final.usage.input_tokens, 10);
+        assert.equal(requests[0].endpoint, 'https://example.test/v1/responses');
+        assert.equal(requests[0].payload.stream, false);
+        assert.equal(requests[0].payload.tools[0].name, 'find');
+        assert.equal(requests[0].payload.messages, undefined);
+        assert.deepEqual(requests[1].payload.input.slice(-3), [reasoning,
+            { type: 'function_call', call_id: 'call_1', name: 'find', arguments: '{"text":"stub"}' },
+            { type: 'function_call_output', call_id: 'call_1', output: '{"matches":["stub.php"]}' }
+        ]);
+    });
+
+    it('keeps older models on Chat Completions', async function() {
+        const assistant = loadSubagentsMixin();
+        assistant.getProviderEndpoint = () => 'https://example.test/v1/chat/completions';
+        assistant.getApiKey = () => 'test-key';
+        let request;
+        assistant.fetchLLMProvider = async function(provider, endpoint, headers, payload) {
+            request = { endpoint, payload };
+            return { ok: true, json: async () => ({ choices: [{ message: { content: 'Done' } }] }) };
+        };
+        const result = await assistant.callDelegateOpenAI('openai', 'gpt-4.1', 'Inspect', [], []);
+        assert.equal(request.endpoint, 'https://example.test/v1/chat/completions');
+        assert.equal(request.payload.messages[0].content, 'Inspect');
+        assert.equal(result.content, 'Done');
     });
 });
