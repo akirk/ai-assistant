@@ -2017,53 +2017,57 @@ describe('provider context recovery', function() {
 });
 
 describe('provider token usage capture', function() {
-    it('omits Anthropic prompt caching by default', async function() {
-        let payload = null;
-        const assistant = Object.assign(loadProvidersMixin(), {
-            messages: [{ role: 'user', content: 'Hello' }],
-            systemPrompt: 'System',
-            conversationModel: 'claude-test',
-            abortController: null,
-            getModel() {
-                return 'fallback-model';
-            },
-            getApiKey() {
-                return 'test-key';
-            },
-            getProviderEndpoint() {
-                return 'https://example.test/v1/messages';
-            },
-            getTools() {
-                return [];
-            },
-            fetchLLMProvider(provider, endpoint, headers, requestPayload) {
-                payload = requestPayload;
-                return Promise.resolve({ ok: true });
-            },
-            async *readSSEStream() {
-                yield { type: 'content_block_start', content_block: { type: 'text', text: '' } };
-                yield { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Hi' } };
-                yield { type: 'content_block_stop' };
-                yield { type: 'message_stop' };
-            },
-            startReply() {
-                return { remove() {} };
-            },
-            updateReply() {},
-            finalizeReply() {},
-            updateTokenCount() {},
-            autoSaveConversation() {},
-            processToolCalls() {},
-            sendQueuedMessagesIfAvailable() {
-                return false;
-            },
-            setLoading() {}
+    for (const model of ['claude-fable-5-2', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-sonnet-4-6']) {
+        it(`builds ${model} requests without prompt caching by default`, async function() {
+            let payload = null;
+            const assistant = Object.assign(loadProvidersMixin(), {
+                messages: [{ role: 'user', content: 'Hello' }],
+                systemPrompt: 'System',
+                conversationModel: model,
+                abortController: null,
+                getModel() {
+                    return 'fallback-model';
+                },
+                getApiKey() {
+                    return 'test-key';
+                },
+                getProviderEndpoint() {
+                    return 'https://example.test/v1/messages';
+                },
+                getTools() {
+                    return [{ name: 'ability', input_schema: { type: 'object', properties: {} } }];
+                },
+                fetchLLMProvider(provider, endpoint, headers, requestPayload) {
+                    payload = requestPayload;
+                    return Promise.resolve({ ok: true });
+                },
+                async *readSSEStream() {
+                    yield { type: 'content_block_start', content_block: { type: 'text', text: '' } };
+                    yield { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Hi' } };
+                    yield { type: 'content_block_stop' };
+                    yield { type: 'message_stop' };
+                },
+                startReply() {
+                    return { remove() {} };
+                },
+                updateReply() {},
+                finalizeReply() {},
+                updateTokenCount() {},
+                autoSaveConversation() {},
+                processToolCalls() {},
+                sendQueuedMessagesIfAvailable() {
+                    return false;
+                },
+                setLoading() {}
+            });
+
+            await assistant.callAnthropic();
+
+            assert.strictEqual(payload.model, model);
+            assert.strictEqual(payload.tools[0].name, 'ability');
+            assert.strictEqual(payload.cache_control, undefined);
         });
-
-        await assistant.callAnthropic();
-
-        assert.strictEqual(payload.cache_control, undefined);
-    });
+    }
 
     it('enables Anthropic prompt caching when configured', async function() {
         let payload = null;
@@ -2596,52 +2600,54 @@ describe('OpenAI Responses compatibility', function() {
 });
 
 for (const proxy of [false, true]) {
-    it(`runs Responses tool rounds over ${proxy ? 'proxy' : 'direct'} transport`, async function() {
-        const requests = [];
-        const assistant = Object.assign(loadProvidersMixin({
-            aiAssistantConfig: { ajaxUrl: '/ajax', nonce: 'test' },
-            fetch(url, options) {
-                requests.push({ url, payload: JSON.parse(proxy ? options.body.get('body') : options.body) });
-                return Promise.resolve({ ok: true });
-            }
-        }), {
-            messages: [{ role: 'user', content: 'List abilities' }], systemPrompt: 'Help',
-            conversationModel: 'gpt-6.1-sol', conversationId: 1,
-            getModel() { return this.conversationModel; }, getApiKey() { return 'test'; },
-            getProviderEndpoint() { return 'https://example.test/v1/chat/completions'; },
-            getToolsOpenAI() { return [{ type: 'function', function: { name: 'ability', parameters: { type: 'object' } } }]; },
-            shouldProxyProvider() { return proxy; },
-            async *readSSEStream() {
-                yield { type: 'response.output_item.added', output_index: 1, item: { type: 'function_call', call_id: 'call_1', name: 'ability' } };
-                yield { type: 'response.function_call_arguments.delta', output_index: 1, delta: '{"action":"list"}' };
-                yield { type: 'response.completed', response: { output: [{ type: 'reasoning', id: 'rs_1', summary: [], encrypted_content: 'opaque' }] } };
-            },
-            startReply() { return { remove() {} }; }, updateReply() {}, finalizeReply() {},
-            updateTokenCount() {}, autoSaveConversation() {}, showToolProgress() {}, updateToolCardDescription() {},
-            processToolCalls(calls) { this.executed = calls; },
-            setLoading() {}, addMessage(role, error) { assert.fail(error); }
+    for (const model of ['gpt-6-sol', 'gpt-6-luna', 'gpt-6-sol-2026-10-01', 'gpt-6.1-sol', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-5.6-sol']) {
+        it(`runs ${model} Responses tool rounds over ${proxy ? 'proxy' : 'direct'} transport`, async function() {
+            const requests = [];
+            const assistant = Object.assign(loadProvidersMixin({
+                aiAssistantConfig: { ajaxUrl: '/ajax', nonce: 'test' },
+                fetch(url, options) {
+                    requests.push({ url, payload: JSON.parse(proxy ? options.body.get('body') : options.body) });
+                    return Promise.resolve({ ok: true });
+                }
+            }), {
+                messages: [{ role: 'user', content: 'List abilities' }], systemPrompt: 'Help',
+                conversationModel: model, conversationId: 1,
+                getModel() { return this.conversationModel; }, getApiKey() { return 'test'; },
+                getProviderEndpoint() { return 'https://example.test/v1/chat/completions'; },
+                getToolsOpenAI() { return [{ type: 'function', function: { name: 'ability', parameters: { type: 'object' } } }]; },
+                shouldProxyProvider() { return proxy; },
+                async *readSSEStream() {
+                    yield { type: 'response.output_item.added', output_index: 1, item: { type: 'function_call', call_id: 'call_1', name: 'ability' } };
+                    yield { type: 'response.function_call_arguments.delta', output_index: 1, delta: '{"action":"list"}' };
+                    yield { type: 'response.completed', response: { output: [{ type: 'reasoning', id: 'rs_1', summary: [], encrypted_content: 'opaque' }] } };
+                },
+                startReply() { return { remove() {} }; }, updateReply() {}, finalizeReply() {},
+                updateTokenCount() {}, autoSaveConversation() {}, showToolProgress() {}, updateToolCardDescription() {},
+                processToolCalls(calls) { this.executed = calls; },
+                setLoading() {}, addMessage(role, error) { assert.fail(error); }
+            });
+            await assistant.callOpenAI();
+            assert.equal(requests[0].url, proxy ? '/ajax?action=ai_assistant_llm_proxy&_wpnonce=test&provider=openai' : 'https://example.test/v1/responses');
+            assert.equal(requests[0].payload.tools[0].name, 'ability');
+            assert.equal(requests[0].payload.reasoning_effort, undefined);
+            assert.equal(assistant.executed[0].arguments.action, 'list');
+            assert.equal(assistant.messages[1]._openaiReasoning[0].encrypted_content, 'opaque');
+            assistant.messages.push({ role: 'tool', tool_call_id: 'call_1', content: '{"abilities":[]}' });
+            await assistant.callOpenAI();
+            const input = requests[1].payload.input;
+            const reasoningIndex = input.findIndex(item => item.type === 'reasoning');
+            assert.ok(reasoningIndex >= 0);
+            assert.equal(input[reasoningIndex + 1].type, 'function_call');
+            assert.equal(input[reasoningIndex + 2].type, 'function_call_output');
+            assert.equal(assistant.lastProviderRequest.json, JSON.stringify(requests[1].payload));
         });
-        await assistant.callOpenAI();
-        assert.equal(requests[0].url, proxy ? '/ajax?action=ai_assistant_llm_proxy&_wpnonce=test&provider=openai' : 'https://example.test/v1/responses');
-        assert.equal(requests[0].payload.tools[0].name, 'ability');
-        assert.equal(requests[0].payload.reasoning_effort, undefined);
-        assert.equal(assistant.executed[0].arguments.action, 'list');
-        assert.equal(assistant.messages[1]._openaiReasoning[0].encrypted_content, 'opaque');
-        assistant.messages.push({ role: 'tool', tool_call_id: 'call_1', content: '{"abilities":[]}' });
-        await assistant.callOpenAI();
-        const input = requests[1].payload.input;
-        const reasoningIndex = input.findIndex(item => item.type === 'reasoning');
-        assert.ok(reasoningIndex >= 0);
-        assert.equal(input[reasoningIndex + 1].type, 'function_call');
-        assert.equal(input[reasoningIndex + 2].type, 'function_call_output');
-        assert.equal(assistant.lastProviderRequest.json, JSON.stringify(requests[1].payload));
-    });
+    }
 }
 
 it('uses Responses for new-model summaries and preserves legacy summary requests', async function() {
-    for (const model of ['gpt-6.1-sol', 'gpt-4o']) {
+    for (const model of ['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-4o']) {
         const assistant = loadProvidersMixin();
-        const responses = model === 'gpt-6.1-sol';
+        const responses = model !== 'gpt-4o';
         assistant.getApiKey = () => 'test';
         assistant.getProviderEndpoint = () => 'https://example.test/v1/chat/completions';
         assistant.fetchLLMProvider = async (provider, endpoint, headers, payload) => {
