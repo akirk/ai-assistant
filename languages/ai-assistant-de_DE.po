@@ -687,8 +687,8 @@ msgstr "Ziehe nach dem Verbinden die Anbieterkarten in die gewünschte Reihenfol
 #. translators: %s: URL of the Connectors settings page.
 #: includes/class-settings.php:1307
 #, php-format
-msgid "Cloud providers are managed through <a href=\"%s\">WordPress Connectors</a>. Drag to reorder, then choose the model to use for each provider."
-msgstr "Cloud-Anbieter werden über <a href=\"%s\">WordPress-Konnektoren</a> verwaltet. Ziehe sie in die gewünschte Reihenfolge und wähle dann das Modell für jeden Anbieter."
+msgid "Cloud providers are managed through <a href=\"%s\">WordPress Connectors</a>. Drag to set your preferred order, then choose the model to use for each provider. AI Assistant uses the first available provider, starting from the top."
+msgstr "Cloud-Anbieter werden über <a href=\"%s\">WordPress-Konnektoren</a> verwaltet. Ziehe sie in die gewünschte Reihenfolge und wähle dann das Modell für jeden Anbieter. AI Assistant verwendet von oben nach unten den ersten verfügbaren Anbieter."
 
 #: includes/class-settings.php:1313
 msgid "Local providers connect directly to localhost on your device using JavaScript in your browser."

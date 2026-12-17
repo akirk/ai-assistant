@@ -687,7 +687,7 @@ msgstr ""
 #. translators: %s: URL of the Connectors settings page.
 #: includes/class-settings.php:1307
 #, php-format
-msgid "Cloud providers are managed through <a href=\"%s\">WordPress Connectors</a>. Drag to reorder, then choose the model to use for each provider."
+msgid "Cloud providers are managed through <a href=\"%s\">WordPress Connectors</a>. Drag to set your preferred order, then choose the model to use for each provider. AI Assistant uses the first available provider, starting from the top."
 msgstr ""
 
 #: includes/class-settings.php:1313
