@@ -1394,7 +1394,7 @@ class Settings {
                 <?php
                 printf(
                     /* translators: %s: URL of the Connectors settings page. */
-                    __('Cloud providers are managed through <a href="%s">WordPress Connectors</a>. Drag to reorder, then choose the model to use for each provider.', 'ai-assistant'),
+                    __('Cloud providers are managed through <a href="%s">WordPress Connectors</a>. Drag to set your preferred order, then choose the model to use for each provider. AI Assistant uses the first available provider, starting from the top.', 'ai-assistant'),
                     esc_url($connectors_url)
                 );
                 ?>
