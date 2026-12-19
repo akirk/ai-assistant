@@ -200,6 +200,15 @@ function createHarness(useCoreScreenMeta, bootstrapOverrides, assistantOverrides
                 });
                 return this;
             },
+            prop(name, value) {
+                if (value === undefined) {
+                    return elems[0] ? elems[0][name] : undefined;
+                }
+                elems.forEach((element) => {
+                    element[name] = value;
+                });
+                return this;
+            },
             attr(name, value) {
                 if (value === undefined) {
                     return elems[0] ? elems[0].attrs[name] : undefined;
@@ -898,13 +907,17 @@ describe('chat bootstrap screen-meta latch', function() {
         const button = $(trigger).find('button')[0];
 
         assert.strictEqual($(wrap).hasClass('ai-assistant-sidebar-wrap'), true);
+        assert.strictEqual(panel.inert, true);
+        assert.strictEqual($(wrap).hasClass('is-sidebar-open'), false);
         $(trigger).trigger('click');
-        assert.strictEqual(panel.visible, true);
+        assert.strictEqual(panel.inert, false);
+        assert.strictEqual($(wrap).hasClass('is-sidebar-open'), true);
         assert.strictEqual($('body').hasClass('ai-assistant-sidebar-open'), true);
         assert.strictEqual(button.attrs['aria-expanded'], 'true');
 
         $(trigger).trigger('click');
-        assert.strictEqual(panel.visible, false);
+        assert.strictEqual(panel.inert, true);
+        assert.strictEqual($(wrap).hasClass('is-sidebar-open'), false);
         assert.strictEqual($('body').hasClass('ai-assistant-sidebar-open'), false);
         assert.strictEqual(button.attrs['aria-expanded'], 'false');
     });
