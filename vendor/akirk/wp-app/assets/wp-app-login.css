@@ -1,0 +1,32 @@
+.wp-app-login-intro {
+	display: grid;
+	gap: 8px;
+	margin-bottom: 20px;
+	line-height: 1.55;
+}
+
+.wp-app-login-intro strong {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 15px;
+}
+
+.login .wp-app-login-intro a {
+	justify-self: start;
+	color: #2271b1;
+	text-decoration: underline;
+}
+
+.wp-app-landing-intro .wp-app-login-intro strong {
+	font-size: inherit;
+}
+
+.wp-app-login-intro strong > img {
+	width: 24px;
+	height: 24px;
+	max-width: 24px;
+	flex: 0 0 24px;
+	margin: 0;
+	object-fit: contain;
+}
