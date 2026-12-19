@@ -491,6 +491,9 @@
             $wrap.addClass('ai-assistant-sidebar-wrap');
         }
         var $panel = $wrap.find('#ai-assistant-standalone-panel');
+        if (isSidebar) {
+            $panel.prop('inert', true);
+        }
         var $trigger = $wrap.find('#ai-assistant-standalone-trigger');
         var $button = $trigger.find('button');
         var $menu = $wrap.find('#ai-assistant-floating-menu');
@@ -527,7 +530,7 @@
 
             if (isExpanded) {
                 if (isSidebar) {
-                    $panel.hide();
+                    $panel.prop('inert', true);
                     $('body').removeClass('ai-assistant-sidebar-open');
                     $wrap.removeClass('is-sidebar-open');
                     $button.trigger('focus');
@@ -537,7 +540,7 @@
                 $button.attr('aria-expanded', 'false');
             } else {
                 if (isSidebar) {
-                    $panel.show();
+                    $panel.prop('inert', false);
                     $('body').addClass('ai-assistant-sidebar-open');
                     $wrap.addClass('is-sidebar-open');
                     focusInputAndScroll();

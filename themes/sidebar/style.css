@@ -10,11 +10,29 @@ body .ai-assistant-standalone-wrap.ai-assistant-sidebar-wrap {
 }
 
 .ai-assistant-sidebar-wrap .ai-assistant-standalone-panel {
+    display: block !important;
+    visibility: hidden;
+    transform: translateX(100%);
+    pointer-events: none;
+    transition: transform 220ms ease, visibility 0s linear 220ms;
     height: 100% !important;
     margin: 0 !important;
     border-radius: 0 !important;
     border-width: 0 0 0 1px !important;
     box-shadow: -8px 0 28px rgba(15, 23, 42, .1) !important;
+}
+
+.ai-assistant-sidebar-wrap.is-sidebar-open .ai-assistant-standalone-panel {
+    visibility: visible;
+    transform: translateX(0);
+    pointer-events: auto;
+    transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ai-assistant-sidebar-wrap .ai-assistant-standalone-panel {
+        transition: none;
+    }
 }
 
 .ai-assistant-standalone-wrap.ai-assistant-sidebar-wrap .ai-assistant-standalone-panel .ai-assistant-chat-container {
