@@ -2130,6 +2130,46 @@ describe('AI changes links', function() {
         assert.ok(html.includes('<pre><code class="language-text">https://example.test/block</code></pre>'));
     });
 
+    it('renders saved Markdown tables, including empty headers, without changing code blocks', function() {
+        const assistant = loadUiMixin();
+        assistant.escapeHtml = value => String(value)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        const table = '| | |\n|---|---|\n| **Full name** | Alexander Kirk |';
+        assert.strictEqual(assistant.formatContent(table),
+            '<div class="ai-markdown-table"><table><thead><tr><th></th><th></th></tr></thead>' +
+            '<tbody><tr><td><strong>Full name</strong></td><td>Alexander Kirk</td></tr></tbody></table></div>');
+        const html = assistant.formatContent(
+            'Before\nLabel | Value\n:--- | ---:\nA\\|B | <script>\nAfter\n\n```text\n' + table + '\n```'
+        );
+        assert.ok(html.startsWith('<p>Before</p><div class="ai-markdown-table">'));
+        assert.ok(html.includes('<td style="text-align:left">A|B</td><td style="text-align:right">&lt;script&gt;</td>'));
+        assert.ok(html.includes('</table></div><p>After</p>'));
+        assert.ok(html.includes('<pre><code class="language-text">' + table + '</code></pre>'));
+        assert.strictEqual((html.match(/<table>/g) || []).length, 1);
+        assert.strictEqual(assistant.formatContent('a | b\nnot a separator'), '<p>a | b<br>not a separator</p>');
+    });
+
+    it('opens external Markdown and plain links in a new tab, including table cells', function() {
+        const assistant = loadUiMixin({ homeUrl: 'https://family.kirk.at/' });
+        assistant.escapeHtml = value => String(value)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        const html = assistant.formatContent(
+            '[Archive](https://example.test/) https://example.test/search?a=1&b=2\n\n' +
+            '[Family](https://family.kirk.at/page/) [Local](/page/) [Section](#section)\n\n' +
+            '| Source |\n|---|\n| [Archive](https://example.test/) |\n\n' +
+            '`https://example.test/code`'
+        );
+        assert.strictEqual((html.match(/target="_blank" rel="noopener noreferrer"/g) || []).length, 3);
+        assert.ok(html.includes('<a href="https://example.test/" target="_blank" rel="noopener noreferrer">Archive</a>'));
+        assert.ok(html.includes('<a href="https://example.test/search?a=1&amp;b=2" target="_blank" rel="noopener noreferrer">'));
+        assert.ok(html.includes('<a href="https://family.kirk.at/page/">Family</a>'));
+        assert.ok(html.includes('<a href="/page/">Local</a>'));
+        assert.ok(html.includes('<a href="#section">Section</a>'));
+        assert.ok(html.includes('<code>https://example.test/code</code>'));
+    });
+
     it('preserves query separators in markdown link hrefs', function() {
         const assistant = loadUiMixin();
         assistant.escapeHtml = function(value) {

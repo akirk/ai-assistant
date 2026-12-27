@@ -982,6 +982,32 @@ body.wp-app-body .ai-message-user .ai-message-content *::selection,
     display: none;
 }
 
+/* Tables in messages, shared by all chat themes. */
+.ai-message-content .ai-markdown-table {
+    max-width: 100%;
+    overflow-x: auto;
+    margin: 8px 0;
+}
+
+.ai-message-content .ai-markdown-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: inherit;
+}
+
+.ai-message-content .ai-markdown-table th,
+.ai-message-content .ai-markdown-table td {
+    border: 1px solid #dcdcde;
+    padding: 6px 8px;
+    text-align: left;
+    vertical-align: top;
+}
+
+.ai-message-content .ai-markdown-table th {
+    background: rgba(0, 0, 0, 0.04);
+    font-weight: 600;
+}
+
 /* Code in messages */
 .ai-message-content code {
     background: rgba(0, 0, 0, 0.08);

@@ -2103,6 +2103,7 @@
 
             var self = this;
             var codeBlocks = [];
+            var tables = [];
 
             content = String(content).replace(/\r\n?/g, '\n').replace(/\s+$/, '');
 
@@ -2116,7 +2117,35 @@
                 return '\n\n' + token + '\n\n';
             });
 
-            content = this.escapeHtml(content);
+            // Parse tables before inline formatting can introduce pipes in HTML attributes.
+            var lines = content.split('\n');
+            for (var i = 0; i < lines.length - 1; i++) {
+                var headers = this.splitMarkdownTableRow(lines[i]);
+                var separators = this.splitMarkdownTableRow(lines[i + 1]);
+                if (lines[i].indexOf('|') === -1 || headers.length !== separators.length ||
+                    !separators.every(function(cell) { return /^:?-{3,}:?$/.test(cell); })) continue;
+
+                var alignments = separators.map(function(cell) {
+                    return /^:.*:$/.test(cell) ? 'center' : /:$/.test(cell) ? 'right' : /^:/.test(cell) ? 'left' : '';
+                });
+                function renderRow(cells, tag) {
+                    return '<tr>' + headers.map(function(header, column) {
+                        var cell = self.formatContent(cells[column] || '').replace(/^<p>|<\/p>$/g, '');
+                        var style = alignments[column] ? ' style="text-align:' + alignments[column] + '"' : '';
+                        return '<' + tag + style + '>' + cell + '</' + tag + '>';
+                    }).join('') + '</tr>';
+                }
+                var table = '<div class="ai-markdown-table"><table><thead>' + renderRow(headers, 'th') + '</thead><tbody>';
+                var end = i + 2;
+                while (end < lines.length && lines[end].trim() && lines[end].indexOf('|') !== -1) {
+                    table += renderRow(this.splitMarkdownTableRow(lines[end]), 'td');
+                    end++;
+                }
+                table += '</tbody></table></div>';
+                lines.splice(i, end - i, '@@AI_ASSISTANT_TABLE_' + tables.length + '@@');
+                tables.push(table);
+            }
+            content = this.escapeHtml(lines.join('\n'));
 
             // Inline markdown.
             content = content.replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -2127,7 +2156,7 @@
                 var escapedHref = self.escapeAttribute
                     ? self.escapeAttribute(decodedHref)
                     : self.escapeHtml(decodedHref).replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-                return '<a href="' + escapedHref + '">' + label + '</a>';
+                return '<a href="' + escapedHref + '"' + self.getExternalLinkAttributes(decodedHref) + '>' + label + '</a>';
             });
             content = this.linkifyPlainUrls(content);
 
@@ -2137,6 +2166,9 @@
             content = content.replace(/^# (.+)$/gm, '<h2>$1</h2>');
 
             content = this.renderMarkdownBlocks(content);
+            content = content.replace(/@@AI_ASSISTANT_TABLE_(\d+)@@/g, function(match, index) {
+                return tables[Number(index)] || '';
+            });
             content = content.replace(/@@AI_ASSISTANT_CODE_BLOCK_(\d+)@@/g, function(match, index) {
                 return codeBlocks[Number(index)] || '';
             });
@@ -2144,7 +2176,43 @@
             return content;
         },
 
+        splitMarkdownTableRow: function(line) {
+            var cells = [];
+            var cell = '';
+            var text = line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '');
+            for (var i = 0; i < text.length; i++) {
+                if (text[i] === '\\' && text[i + 1] === '|') {
+                    cell += '|';
+                    i++;
+                } else if (text[i] === '|') {
+                    cells.push(cell.trim());
+                    cell = '';
+                } else {
+                    cell += text[i];
+                }
+            }
+            cells.push(cell.trim());
+            return cells;
+        },
+
+        getExternalLinkAttributes: function(href) {
+            var config = typeof aiAssistantConfig !== 'undefined' ? aiAssistantConfig : {};
+            var currentUrl = window.location && window.location.href || config.homeUrl;
+            if (!currentUrl) return '';
+
+            try {
+                var url = new URL(href, currentUrl);
+                if (/^https?:$/.test(url.protocol) && url.origin !== new URL(currentUrl).origin) {
+                    return ' target="_blank" rel="noopener noreferrer"';
+                }
+            } catch (e) {
+                // Incomplete links can occur while streaming a response.
+            }
+            return '';
+        },
+
         linkifyPlainUrls: function(content) {
+            var self = this;
             var protectedDepth = 0;
 
             // Only link text, never existing links, code, or HTML attributes.
@@ -2164,7 +2232,7 @@
                         suffix = url.slice(-1) + suffix;
                         url = url.slice(0, -1);
                     }
-                    return '<a href="' + url + '">' + url + '</a>' + suffix;
+                    return '<a href="' + url + '"' + self.getExternalLinkAttributes(self.decodeHtmlEntities(url)) + '>' + url + '</a>' + suffix;
                 });
             }).join('');
         },
@@ -2228,7 +2296,7 @@
                         return;
                     }
 
-                    if (/^<h[234]>.*<\/h[234]>$/.test(line) || /^@@AI_ASSISTANT_CODE_BLOCK_\d+@@$/.test(line)) {
+                    if (/^<h[234]>.*<\/h[234]>$/.test(line) || /^@@AI_ASSISTANT_(?:CODE_BLOCK|TABLE)_\d+@@$/.test(line)) {
                         flushParagraph();
                         html.push(line);
                         return;
