@@ -1859,11 +1859,11 @@ class Conversations {
         $limit = max(1, min(10, intval(wp_unslash($_POST['limit'] ?? 5))));
 
         wp_send_json_success([
-            'conversations' => $this->get_conversation_recall_results($query, $limit),
+            'conversations' => $this->get_conversation_recall_results($query, $limit, absint($_POST['current_conversation_id'] ?? 0)),
         ]);
     }
 
-    public function get_conversation_recall_results(string $query = '', int $limit = 5): array {
+    public function get_conversation_recall_results(string $query = '', int $limit = 5, int $current_conversation_id = 0): array {
         $limit = max(1, min(10, $limit));
         $args = [
             'post_type' => self::POST_TYPE,
@@ -1872,6 +1872,11 @@ class Conversations {
             'orderby' => 'modified',
             'order' => 'DESC',
         ];
+
+        // Current chat history already supplies this context; avoid recalling our own in-flight messages.
+        if ($current_conversation_id > 0) {
+            $args['post__not_in'] = [$current_conversation_id];
+        }
 
         // Automatic context recall must never mix another user's conversations into a chat.
         $args['author'] = get_current_user_id();

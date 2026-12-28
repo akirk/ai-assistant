@@ -155,6 +155,8 @@ print_r($topics);
 
 ## When to Use This
 
+Use current history for follow-ups. Recall other chats only for missing context. Explicit debugging may inspect the current saved conversation.
+
 - User says "continue from...", "we were working on...", "remember when..."
 - User references a specific plugin, feature, or task from a past session
 - User asks to pick up where they left off

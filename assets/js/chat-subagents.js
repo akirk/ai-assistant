@@ -238,7 +238,7 @@
                 return [
                     {
                         name: 'recall_conversations',
-                        description: 'Search saved AI Assistant conversations. Prefer summaries when available and use excerpts only as supporting context.',
+                        description: 'Search other saved chats for missing context. Prefer summaries; use excerpts to disambiguate.',
                         input_schema: {
                             type: 'object',
                             properties: {
@@ -349,7 +349,7 @@
             if (taskType === 'codebase_investigation') {
                 specificPrompt = '\n\nTask: inspect codebase context. Treat target scope as a boundary. Prefer path-only search before file reads. Read only files likely to answer the request. Return relevant paths, short excerpts, and conclusions.';
             } else if (taskType === 'conversation_recall') {
-                specificPrompt = '\n\nTask: recall prior conversation context. Prefer saved summaries. Use excerpts only to disambiguate. Return the relevant prior decisions, files, and unresolved tasks.';
+                specificPrompt = '\n\nTask: recall other chats. Prefer summaries; use excerpts to disambiguate. Report relevant decisions, files, and open tasks. Stop when sufficient or no relevant context is found.';
             }
 
             return base + sharedContext + specificPrompt;
@@ -921,12 +921,15 @@
             var query = args.query || delegateArgs.target || delegateArgs.request;
             var limit = Math.max(1, Math.min(10, parseInt(args.limit || delegateArgs.max_results || 5, 10)));
 
+            var currentConversationId = this.conversationId || 0;
+
             return new Promise(function(resolve) {
                 $.ajax({
                     url: aiAssistantConfig.ajaxUrl,
                     type: 'POST',
                     data: {
                         action: 'ai_assistant_recall_conversations',
+                        current_conversation_id: currentConversationId,
                         _wpnonce: aiAssistantConfig.nonce,
                         query: query,
                         limit: limit
