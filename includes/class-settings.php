@@ -3701,9 +3701,9 @@ class Settings {
 
         // Plugin pages
         if ($pagenow === 'plugins.php') {
-            $hints[] = '- .wp-list-table.plugins: Table of installed plugins';
-            $hints[] = '- tr.active: Currently active plugins';
-            $hints[] = '- tr.inactive: Currently inactive plugins';
+            $hints[] = '- .wp-list-table.plugins > tbody > tr: Individual installed plugins';
+            $hints[] = '- .wp-list-table.plugins > tbody > tr.active: Active plugins';
+            $hints[] = '- .wp-list-table.plugins > tbody > tr.inactive: Inactive plugins';
             $hints[] = '- .plugin-title strong: Plugin names';
         } elseif ($pagenow === 'plugin-install.php') {
             $hints[] = '- .plugin-card: Each available plugin in the directory';
@@ -3715,11 +3715,11 @@ class Settings {
         // Posts/Pages
         elseif ($pagenow === 'edit.php') {
             $post_type = $_GET['post_type'] ?? 'post';
-            $hints[] = "- .wp-list-table.posts: Table of {$post_type}s";
+            $hints[] = "- .wp-list-table.posts > tbody > tr: Individual {$post_type}s";
             $hints[] = '- .row-title: Post/page titles';
             $hints[] = '- .column-date: Publication dates';
-            $hints[] = '- tr.status-publish: Published items';
-            $hints[] = '- tr.status-draft: Draft items';
+            $hints[] = '- .wp-list-table.posts > tbody > tr.status-publish: Published items';
+            $hints[] = '- .wp-list-table.posts > tbody > tr.status-draft: Draft items';
         } elseif ($pagenow === 'post.php' || $pagenow === 'post-new.php') {
             $hints[] = '- #title, #post-title-0: Post title field';
             $hints[] = '- #content, .editor-styles-wrapper: Post content area';
@@ -3729,18 +3729,18 @@ class Settings {
 
         // Media
         elseif ($pagenow === 'upload.php') {
-            $hints[] = '- .wp-list-table.media: Media library table view';
-            $hints[] = '- .attachments-browser: Media grid view';
+            $hints[] = '- .wp-list-table.media > tbody > tr: Individual media items';
+            $hints[] = '- .attachments-browser .attachment: Individual media grid items';
             $hints[] = '- .attachment: Individual media items';
         }
 
         // Users
         elseif ($pagenow === 'users.php') {
-            $hints[] = '- .wp-list-table.users: Users table';
+            $hints[] = '- .wp-list-table.users > tbody > tr: Individual users';
             $hints[] = '- .column-username: Usernames';
             $hints[] = '- .column-role: User roles';
         } elseif ($pagenow === 'user-edit.php' || $pagenow === 'profile.php') {
-            $hints[] = '- #your-profile: User profile form';
+            $hints[] = '- #your-profile .form-table > tbody > tr: Individual profile fields';
             $hints[] = '- #email: User email field';
             $hints[] = '- #role: User role selector';
         }
@@ -3750,7 +3750,6 @@ class Settings {
             if (isset($_GET['page'])) {
                 $hints[] = '- #customize-controls: Customizer panel';
             } else {
-                $hints[] = '- .themes: Theme grid';
                 $hints[] = '- .theme: Individual theme cards';
                 $hints[] = '- .theme.active: Currently active theme';
             }
@@ -3758,35 +3757,35 @@ class Settings {
 
         // Settings
         elseif ($pagenow === 'options-general.php' || strpos($pagenow, 'options-') === 0) {
-            $hints[] = '- .form-table: Settings form';
+            $hints[] = '- .form-table > tbody > tr: Individual settings fields';
             $hints[] = '- .form-table th: Setting labels';
             $hints[] = '- .form-table td: Setting inputs';
         }
 
         // Comments
         elseif ($pagenow === 'edit-comments.php') {
-            $hints[] = '- .wp-list-table.comments: Comments table';
-            $hints[] = '- .comment-author: Comment author info';
-            $hints[] = '- .comment-body: Comment content';
+            $hints[] = '- #the-comment-list > tr.unapproved: Pending rows only. Use only_text=true; rows retain index, id, and className in visible order.';
+            $hints[] = '- unapproved means pending. For "the comment", inspect the first visible pending row; retain its ID.';
+            $hints[] = '- If inspection fails, query pending comments (comment_approved = 0), not newest across all statuses; clarify ambiguity.';
         }
 
         // Dashboard
         elseif ($pagenow === 'index.php' && $screen_id === 'dashboard') {
-            $hints[] = '- #dashboard-widgets: Dashboard widget area';
+            $hints[] = '- #dashboard-widgets .postbox: Individual dashboard widgets';
             $hints[] = '- .postbox: Individual dashboard widgets';
             $hints[] = '- #welcome-panel: Welcome panel (if visible)';
         }
 
         // Menus
         elseif ($pagenow === 'nav-menus.php') {
-            $hints[] = '- #menu-to-edit: Current menu items';
+            $hints[] = '- #menu-to-edit > .menu-item: Individual menu items';
             $hints[] = '- .menu-item: Individual menu items';
             $hints[] = '- #menu-settings-column: Available menu items';
         }
 
         // Widgets
         elseif ($pagenow === 'widgets.php') {
-            $hints[] = '- #widgets-right: Widget areas/sidebars';
+            $hints[] = '- #widgets-right .widgets-holder-wrap: Individual widget areas';
             $hints[] = '- #available-widgets: Available widgets';
             $hints[] = '- .widget: Individual widgets';
         }

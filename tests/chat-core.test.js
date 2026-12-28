@@ -114,7 +114,7 @@ describe('accessible page selector hints', function() {
             'aria-labelledby': 'selected-note-heading',
             'data-ai-assistant-important': ''
         });
-        const table = createElement('table', {}, {
+        const table = createElement('table', { id: 'invoices' }, {
             caption: createElement('caption', { textContent: 'Open invoices' })
         });
         const document = createDocument(
@@ -131,13 +131,40 @@ describe('accessible page selector hints', function() {
 
         assert.match(assistant.systemPrompt, /CURRENT PAGE CONTENT REGIONS/);
         assert.match(assistant.systemPrompt, /Selected note: #selected-note/);
-        assert.match(assistant.systemPrompt, /Open invoices: table/);
+        assert.match(assistant.systemPrompt, /Open invoices: #invoices/);
         assert.ok(
             assistant.systemPrompt.indexOf('Selected note') < assistant.systemPrompt.indexOf('Open invoices'),
             'important regions should be listed first'
         );
         assert.match(config.pageSelectorHints, /\.existing/);
         assert.match(config.pageSelectorHints, /Selected note: #selected-note/);
+    });
+
+    it('suggests individual table rows instead of broad admin wrappers', function() {
+        const body = createElement('div', { id: 'wpbody', role: 'main', 'aria-label': 'Posts' });
+        const form = createElement('form', { id: 'posts-filter', 'aria-label': 'Posts form' });
+        const tbody = createElement('tbody', { id: 'the-list' });
+        const table = createElement('table', { id: 'posts-table' }, {
+            caption: createElement('caption', { textContent: 'Posts' }),
+            'tbody > tr': createElement('tr', { id: 'post-123' }),
+            tbody
+        });
+        const assistant = loadCore({ document: createDocument([body, form, table]) });
+        assert.equal(assistant.getAccessiblePageSelectorHints(), '- Posts: #the-list > tr');
+    });
+
+    it('scopes unnamed tables to their section and excludes hidden ancestors', function() {
+        const section = createElement('section', { id: 'settings-panel' });
+        const table = createElement('table', {}, {
+            caption: createElement('caption', { textContent: 'Account settings' }),
+            'tbody > tr': createElement('tr')
+        });
+        table.parentElement = section;
+        const hidden = createElement('section', { hidden: true });
+        const hiddenChild = createElement('form', { id: 'hidden-form', 'aria-label': 'Hidden form' });
+        hiddenChild.parentElement = hidden;
+        const assistant = loadCore({ document: createDocument([table, hiddenChild]) });
+        assert.equal(assistant.getAccessiblePageSelectorHints(), '- Account settings: #settings-panel > table:nth-of-type(1) > tbody > tr');
     });
 
     it('ignores hidden or unnamed regions', function() {

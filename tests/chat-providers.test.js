@@ -591,6 +591,42 @@ describe('Local LLM requests', function() {
         assert.match(messages[0].content, /No local model selected/);
     });
 
+    it('reports output-limit stops, preserves partial answers, and never executes unfinished tools', async function() {
+        for (const partial of ['', 'Partial answer']) {
+            const errors = [];
+            const assistant = Object.assign(loadProvidersMixin({
+                fetch: async () => ({ ok: true })
+            }), {
+                messages: [{ role: 'user', content: 'Assess this comment' }],
+                systemPrompt: 'Help', conversationModel: 'test',
+                getLocalEndpoint: () => 'http://localhost:1234', getToolsOpenAI: () => [],
+                async *readSSEStream() {
+                    yield { choices: [{ delta: { reasoning_content: 'Considering the comment' } }] };
+                    if (partial) yield { choices: [{ delta: { content: partial } }] };
+                    yield { choices: [{ delta: { tool_calls: [{ index: 0, id: 'unfinished',
+                        function: { name: 'db_query', arguments: '{"sql":' } }] } }] };
+                    // Providers may send finish_reason separately, with no delta.
+                    yield { choices: [{ finish_reason: 'length' }] };
+                },
+                startReply: () => ({ remove() {} }), updateReply() {}, finalizeReply() {},
+                startThinking: () => ({}), updateThinking() {}, finalizeThinking() {},
+                showToolProgress() {}, hideToolProgress() {},
+                updateTokenCount() {}, autoSaveConversation() {},
+                addMessage: (role, content) => errors.push(content),
+                setLoading(value) { this.loading = value; },
+                processToolCalls() { assert.fail('Truncated tools must not execute'); },
+                sendQueuedMessagesIfAvailable() { assert.fail('An interrupted response must stop'); }
+            });
+            await assistant.callLocalLLM();
+            assert.equal(assistant.messages[1].content, partial || null);
+            assert.equal(assistant.messages[1]._finishReason, 'length');
+            assert.equal(assistant.messages[1].tool_calls, undefined);
+            assert.equal(assistant.loading, false);
+            assert.equal(errors.length, 1);
+            assert.match(errors[0], /reached its output limit/);
+        }
+    });
+
     it('extracts tagged local model thinking from streamed content', async function() {
         let requestPayload = null;
         const replies = [];
@@ -2472,12 +2508,21 @@ describe('loaded local context budgets', function() {
             loadedContexts: [{ id: 'instance', tokens: 8192 }] }]);
         const budget = assistant.getLocalContextBudget();
         assert.equal(budget.contextTokens, 8192);
-        assert.equal(budget.outputTokens, 1024);
-        assert.equal(budget.requestChars, (8192 - 1024) * 4 - JSON.stringify(assistant.getToolsOpenAI()).length);
+        assert.equal(budget.outputTokens, 2048);
+        assert.equal(budget.requestChars, (8192 - 2048) * 4 - JSON.stringify(assistant.getToolsOpenAI()).length);
         assert.equal(assistant.getProviderRequestCharLimit(), budget.requestChars);
         assert.ok(assistant.getProviderRequestCharLimit('recovery') < budget.requestChars);
         assert.ok(assistant.getToolResultCompactLimits().maxResultChars < budget.requestChars);
         assert.ok(assistant.getToolResultCompactLimits().maxResultChars < 32768);
+    });
+
+    it('scales output headroom with loaded capacity and caps it at 8192 tokens', function() {
+        for (const [tokens, expected] of [[4096, 1024], [16384, 4096], [32768, 8192], [131072, 8192]]) {
+            const assistant = fixture([{ id: 'model', loadedContexts: [{ id: 'instance', tokens }] }]);
+            const budget = assistant.getLocalContextBudget();
+            assert.equal(budget.outputTokens, expected);
+            assert.equal(budget.requestChars, (tokens - expected) * 4 - JSON.stringify(assistant.getToolsOpenAI()).length);
+        }
     });
 
     it('uses the smallest eligible instance unless an instance is explicitly selected', function() {

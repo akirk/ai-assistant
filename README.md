@@ -88,7 +88,7 @@ The AI Assistant panel appears in the WordPress admin screen meta area (alongsid
 | `install_plugin` | Install a plugin from WordPress.org |
 | `ability` | List, inspect, or execute WordPress abilities (plugin-exposed actions) |
 | `navigate` | Suggest a clickable link to a URL within the site |
-| `get_page_html` | Get HTML of elements on the current page |
+| `get_page_html` | Get cleaned HTML, or visible text with link destinations using `only_text: true`. Previews include truncation details; use `inspect_tool_result` to read full cached content. |
 | `pick_image` | Ask the user to choose or upload an image |
 | `skill` | Load skill documents with specialized WordPress knowledge |
 | `summarize_conversation` | Generate a summary of the current conversation |

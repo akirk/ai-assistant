@@ -292,17 +292,21 @@ class Tools {
     private function tool_get_page_html(): array {
         return [
             'name' => 'get_page_html',
-            'description' => 'Get HTML of current page elements. For broad page checks, call delegate with task_type=page_inspection. Returns the outer HTML of matched elements.',
+            'description' => 'Inspect page elements using narrow selectors from page hints. Returns cleaned HTML, or visible text with link destinations when only_text=true. Excludes hidden content and assistant UI.',
             'parameters' => [
                 'type' => 'object',
                 'properties' => [
                     'selector' => [
                         'type' => 'string',
-                        'description' => 'CSS selector to query (e.g., "#main-content", ".entry-title", "article", "body"). Use "body" to get the full page content.',
+                        'description' => 'Narrow CSS selector from page hints, preferably individual items or fields.',
+                    ],
+                    'only_text' => [
+                        'type' => 'boolean',
+                        'description' => 'Return visible text and link destinations instead of HTML (default: false).',
                     ],
                     'max_length' => [
                         'type' => 'number',
-                        'description' => 'Maximum characters to return per element (default: 5000). Use a smaller value for large pages.',
+                        'description' => 'Preview characters per element (default: 5000), also limited by provider budget. Full cleaned content is cached for inspect_tool_result.',
                     ],
                 ],
                 'required' => ['selector'],

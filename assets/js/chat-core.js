@@ -705,7 +705,9 @@
                 '[role="region"]',
                 '[role="tabpanel"]',
                 '[role="search"]',
-                '[data-ai-assistant-important]'
+                '[data-ai-assistant-important]',
+                '.postbox',
+                'fieldset'
             ].join(',');
 
             var elements;
@@ -722,6 +724,17 @@
                     return null;
                 }
                 seen.push(el);
+                // Admin wrappers and top-level forms duplicate their useful inner regions.
+                if (['wpwrap', 'wpcontent', 'wpbody', 'wpbody-content', 'comments-form', 'posts-filter', 'your-profile'].indexOf(el.id) >= 0) {
+                    return null;
+                }
+
+                var regionTag = el.tagName ? el.tagName.toLowerCase() : '';
+                if (!self.hasAttribute(el, 'data-ai-assistant-important') &&
+                    (regionTag === 'main' || regionTag === 'form' || self.getAttribute(el, 'role') === 'main') &&
+                    el.querySelector && el.querySelector('section, article, table, fieldset, .postbox')) {
+                    return null;
+                }
 
                 var label = self.getPageRegionLabel(el);
                 if (!label) {
@@ -740,6 +753,10 @@
                 };
             }).filter(Boolean);
 
+            hints = hints.filter(function(hint, index) {
+                return hints.findIndex(function(other) { return other.selector === hint.selector; }) === index;
+            });
+
             hints.sort(function(a, b) {
                 if (a.important === b.important) {
                     return 0;
@@ -756,16 +773,18 @@
             if (!el) {
                 return false;
             }
-            if (el.hidden || this.hasAttribute(el, 'hidden')) {
+            if (el.closest && el.closest('[id^="ai-assistant"]:not(html):not(body), #ai-conversation-modal, .ai-assistant-page, .ai-assistant-chat-container, .ai-assistant-standalone-wrap')) {
                 return false;
             }
-            if (el.getAttribute && el.getAttribute('aria-hidden') === 'true') {
-                return false;
-            }
-            if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
-                var style = window.getComputedStyle(el);
-                if (style && (style.display === 'none' || style.visibility === 'hidden')) {
+            for (var node = el; node; node = node.parentElement) {
+                if (node.hidden || this.hasAttribute(node, 'hidden') || this.getAttribute(node, 'aria-hidden') === 'true') {
                     return false;
+                }
+                if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+                    var style = window.getComputedStyle(node);
+                    if (style && (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse')) {
+                        return false;
+                    }
                 }
             }
             return true;
@@ -780,8 +799,10 @@
                 label = this.getChildText(el, 'caption');
             }
             if (!label) {
-                label = this.getChildText(el, 'h1,h2,h3,h4,h5,h6');
+                label = this.getChildText(el, 'h1,h2,h3,h4,h5,h6,legend');
             }
+            if (!label && el.matches && el.matches('table.form-table')) label = 'Settings fields';
+            if (!label && el.matches && el.matches('table.wp-list-table')) label = 'List items';
 
             label = String(label || '').replace(/\s+/g, ' ').trim();
             if (label.length > 80) {
@@ -811,6 +832,16 @@
         },
 
         getPageRegionSelector: function(el) {
+            var selector = this.getPageRegionAnchor(el);
+            if (!selector) return '';
+            if (el.tagName && el.tagName.toLowerCase() === 'table' && el.querySelector('tbody > tr')) {
+                var tbody = el.querySelector('tbody');
+                return tbody && tbody.id ? '#' + this.escapeCssIdentifier(tbody.id) + ' > tr' : selector + ' > tbody > tr';
+            }
+            return selector;
+        },
+
+        getPageRegionAnchor: function(el) {
             var tag = el.tagName ? el.tagName.toLowerCase() : '';
             var id = el.id || this.getAttribute(el, 'id');
             if (id) {
@@ -832,10 +863,21 @@
                 return tag + '[role="' + this.escapeCssAttribute(role) + '"]';
             }
 
-            if (['main', 'article', 'form', 'table'].indexOf(tag) >= 0) {
-                return tag;
+            // Build a scoped DOM path instead of suggesting a bare tag matching unrelated regions.
+            var parts = [];
+            for (var node = el; node && node.tagName; node = node.parentElement) {
+                if (node.id) {
+                    parts.unshift('#' + this.escapeCssIdentifier(node.id));
+                    return parts.join(' > ');
+                }
+                var nodeTag = node.tagName.toLowerCase();
+                if (nodeTag === 'html' || nodeTag === 'body') return '';
+                var position = 1;
+                for (var sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
+                    if (sibling.tagName === node.tagName) position++;
+                }
+                parts.unshift(nodeTag + ':nth-of-type(' + position + ')');
             }
-
             return '';
         },
 
