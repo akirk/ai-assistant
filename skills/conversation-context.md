@@ -155,6 +155,8 @@ print_r($topics);
 
 ## When to Use This
 
+Use the current chat history to resolve follow-ups and clarifications. Routine recall searches other saved conversations only, excluding the current conversation. Do not recall saved history just to recover the immediately preceding turns. Explicit debugging of a saved conversation is a separate read-only inspection workflow and may inspect the current conversation when requested.
+
 - User says "continue from...", "we were working on...", "remember when..."
 - User references a specific plugin, feature, or task from a past session
 - User asks to pick up where they left off

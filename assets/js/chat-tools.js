@@ -201,7 +201,7 @@ var aiAssistantToolsMixin = (function() {
                 },
                 {
                     name: 'delegate',
-                    description: 'Read-only subagent for broad context gathering: codebase_investigation, conversation_recall, page_inspection. Returns a concise report; no writes.',
+                    description: 'Read-only subagent for codebase_investigation, conversation_recall, or page_inspection. Use conversation_recall only for relevant context from other saved conversations that is missing from this chat. Resolve follow-ups and clarifications from the current chat history; do not recall the current conversation. Returns a concise report; no writes.',
                     input_schema: {
                         type: 'object',
                         properties: {
