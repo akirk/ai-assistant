@@ -3765,7 +3765,7 @@ class Settings {
 
         // Comments
         elseif ($pagenow === 'edit-comments.php') {
-            $hints[] = '- #the-comment-list > tr: Use only_text=true; rows retain index, id, and className in visible order.';
+            $hints[] = '- #the-comment-list > tr.unapproved: Pending rows only. Use only_text=true; rows retain index, id, and className in visible order.';
             $hints[] = '- unapproved means pending. For "the comment", inspect the first visible pending row; retain its ID.';
             $hints[] = '- Avoid #wpbody/whole-table dumps. If inspection fails, query pending comments (comment_approved = 0), not newest across all statuses; clarify ambiguity.';
         }
