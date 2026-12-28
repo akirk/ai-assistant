@@ -334,7 +334,7 @@ class Tools {
     private function tool_delegate(): array {
         return [
             'name' => 'delegate',
-            'description' => 'Read-only subagent for codebase_investigation, conversation_recall, or page_inspection. Use conversation_recall only for relevant context from other saved conversations that is missing from this chat. Resolve follow-ups and clarifications from the current chat history; do not recall the current conversation. Returns a concise report; no writes.',
+            'description' => 'Read-only subagent: codebase_investigation, page_inspection, or conversation_recall. Recall other chats only for missing context; use current history for follow-ups.',
             'parameters' => [
                 'type' => 'object',
                 'properties' => [

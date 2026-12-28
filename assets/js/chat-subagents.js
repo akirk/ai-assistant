@@ -238,7 +238,7 @@
                 return [
                     {
                         name: 'recall_conversations',
-                        description: 'Search other saved AI Assistant conversations for context missing from the current chat. The current conversation is excluded. Prefer summaries when available and use excerpts only as supporting context.',
+                        description: 'Search other saved chats for missing context. Prefer summaries; use excerpts to disambiguate.',
                         input_schema: {
                             type: 'object',
                             properties: {
@@ -349,7 +349,7 @@
             if (taskType === 'codebase_investigation') {
                 specificPrompt = '\n\nTask: inspect codebase context. Treat target scope as a boundary. Prefer path-only search before file reads. Read only files likely to answer the request. Return relevant paths, short excerpts, and conclusions.';
             } else if (taskType === 'conversation_recall') {
-                specificPrompt = '\n\nTask: recall relevant context from other saved conversations, not earlier turns of the current chat. The current conversation is excluded. Prefer saved summaries. Use excerpts only to disambiguate. If no relevant prior conversation is found, report that rather than repeatedly reformulating searches. Return the relevant prior decisions, files, and unresolved tasks.';
+                specificPrompt = '\n\nTask: recall other chats. Prefer summaries; use excerpts to disambiguate. Report relevant decisions, files, and open tasks. Stop when sufficient or no relevant context is found.';
             }
 
             return base + sharedContext + specificPrompt;
