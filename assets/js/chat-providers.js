@@ -1832,9 +1832,15 @@
             options = options || {};
             content = String(content || '');
             // Request-only fallback: keep originals in history and the inspection cache.
+            var id = options.toolUseId;
+            var cached = id && this.toolResultCache && this.toolResultCache[id];
+            // Small inspection slices must remain readable or recovery loops forever.
+            // Keep the exception bounded by both the normal result budget and 4 KiB.
+            var inspectionLimit = Math.min(4096, this.getToolResultCompactLimits().maxResultChars);
+            if (mode === 'minimal' && cached && cached.name === 'inspect_tool_result' && content.length <= inspectionLimit) {
+                return content;
+            }
             if (mode === 'minimal' && content.length > 512) {
-                var id = options.toolUseId;
-                var cached = id && this.toolResultCache && this.toolResultCache[id];
                 return this.safeJsonStringify({
                     _truncated: true,
                     reason: 'Tool response omitted because it would exhaust the context budget.',
@@ -1842,7 +1848,7 @@
                     instruction: cached
                         ? 'Use inspect_tool_result with this tool_use_id and a narrow path/search or small slice. Do not repeat the broad call.'
                         : 'The original result is not available in the inspection cache. Use a narrower tool query if more detail is needed.',
-                    inspect_tool_result: cached ? { tool_use_id: id, max_items: 3, max_chars: 512 } : undefined
+                    inspect_tool_result: cached ? { tool_use_id: id, max_items: 3, max_length: 512 } : undefined
                 });
             }
             if (content.length <= this.getToolResultCompactLimits(mode).maxResultChars) {

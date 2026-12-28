@@ -2782,3 +2782,24 @@ it('persists provider diagnostics before saving without sending them to the mode
     assert.equal(request[0].content, 'Hello');
     assert.equal(assistant.prepareAnthropicMessages(assistant.messages, { promptOnly: true })[0]._providerErrors, undefined);
 });
+
+
+it('keeps bounded inspection results readable during minimal recovery', function() {
+    const assistant = loadProvidersMixin({ includeExecution: true });
+    const result = {
+        tool_use_id: 'comment-query', tool: 'db_query', path: 'rows',
+        type: 'array', items: [{ comment_ID: '94011', comment_content: 'A'.repeat(800) }],
+        truncated: false, next_item_offset: null
+    };
+    assistant.rememberToolResultForInspection({ id: 'inspection', name: 'inspect_tool_result', result });
+    const content = JSON.stringify(result);
+    const message = { role: 'tool', tool_call_id: 'inspection', content };
+    assert.equal(assistant.compactProviderMessageForRequest(message, 'local', 'minimal').content, content);
+    const anthropic = { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'inspection', content }] };
+    assert.equal(assistant.compactProviderMessageForRequest(anthropic, 'anthropic', 'minimal').content[0].content, content);
+
+    const oversized = JSON.stringify(Object.assign({}, result, { items: ['A'.repeat(10000)] }));
+    const notice = JSON.parse(assistant.compactExistingToolResultContent(oversized, 'minimal', { toolUseId: 'inspection' }));
+    assert.equal(notice._truncated, true);
+    assert.equal(notice.inspect_tool_result.max_length, 512);
+});
