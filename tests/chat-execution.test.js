@@ -427,6 +427,24 @@ describe('inspect_tool_result', function() {
         );
     });
 
+    it('inspects page content beyond the returned preview without losing the cached full value', function() {
+        const assistant = createAssistant();
+        assistant.rememberToolResultForInspection({
+            id: 'page_preview',
+            name: 'get_page_html',
+            result: { elements: [{ text: 'Intro', truncated: true }] },
+            inspectionResult: { elements: [{ text: 'Intro followed by the full comment.' }] }
+        });
+
+        const inspected = assistant.executeInspectToolResult({
+            id: 'inspect_page',
+            arguments: { tool_use_id: 'page_preview', path: 'elements[0].text', offset: 5, max_length: 100 }
+        });
+        assert.strictEqual(inspected.success, true);
+        assert.strictEqual(inspected.result.content, ' followed by the full comment.');
+        assert.strictEqual(inspected.result.truncated, false);
+    });
+
     it('returns a targeted search window from a cached tool result string path', function() {
         const assistant = createAssistant();
         const article = [

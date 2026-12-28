@@ -147,12 +147,13 @@ var aiAssistantToolsMixin = (function() {
                 },
                 {
                     name: 'get_page_html',
-                    description: 'Get HTML of current page elements. For broad page checks, call delegate with task_type=page_inspection.',
+                    description: 'Get current page content. Use only_text=true for reading; text includes link destinations. HTML is the default. For broad page checks, call delegate with task_type=page_inspection.',
                     input_schema: {
                         type: 'object',
                         properties: {
                             selector: { type: 'string', description: 'CSS selector' },
-                            max_length: { type: 'number' }
+                            only_text: { type: 'boolean', description: 'Return visible text and link destinations instead of HTML.' },
+                            max_length: { type: 'number', description: 'Preview characters per element (default 5000); also limited by provider budget. Use inspect_tool_result for the full cached content.' }
                         },
                         required: ['selector']
                     }

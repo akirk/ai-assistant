@@ -1390,7 +1390,7 @@
                 name: result.name || result.tool || '',
                 input: result.input || {},
                 success: result.success !== false,
-                result: result.result,
+                result: result.inspectionResult || result.result,
                 storedAt: Date.now ? Date.now() : new Date().getTime()
             };
 
@@ -2221,98 +2221,114 @@
         executeGetPageHtml: function(toolCall) {
             var args = toolCall.arguments || {};
             var selector = args.selector || 'body';
-            var maxLength = args.max_length || 5000;
-
-            var isAiAssistantElement = function(el) {
-                if (!el) return false;
-                if (el.id && el.id.indexOf('ai-assistant') === 0) return true;
-                if (el.id === 'ai-conversation-modal') return true;
-                if (el.className && typeof el.className === 'string' && el.className.indexOf('ai-assistant') >= 0) return true;
-                return false;
-            };
-
-            var removeAiAssistantElements = function(container) {
-                var aiElements = container.querySelectorAll('[id^="ai-assistant"], [class*="ai-assistant"], #ai-conversation-modal');
-                aiElements.forEach(function(el) { el.remove(); });
-            };
+            var requestedLength = Number(args.max_length);
+            var maxLength = Number.isFinite(requestedLength) && requestedLength > 0 ? Math.max(1, Math.floor(requestedLength)) : 5000;
+            var onlyText = args.only_text === true;
+            var self = this;
 
             return new Promise(function(resolve) {
                 try {
-                    var elements = document.querySelectorAll(selector);
-                    var results = [];
-                    var totalLength = 0;
-                    var skippedCount = 0;
-
-                    if (elements.length === 0) {
-                        resolve({
-                            id: toolCall.id,
-                            name: 'get_page_html',
-                            input: args,
-                            result: {
-                                error: 'No elements found matching selector: ' + selector,
-                                selector: selector,
-                                url: window.location.href
-                            },
-                            success: false
-                        });
+                    var elements = Array.from(document.querySelectorAll(selector)).filter(function(el) {
+                        return !el.closest('[id^="ai-assistant"], [class*="ai-assistant"], #ai-conversation-modal');
+                    });
+                    if (!elements.length) {
+                        resolve({ id: toolCall.id, name: 'get_page_html', input: args,
+                            result: { error: 'No elements found matching selector: ' + selector,
+                                selector: selector, url: window.location.href }, success: false });
                         return;
                     }
 
-                    elements.forEach(function(el, index) {
-                        if (totalLength >= maxLength * 3) return;
-
-                        if (isAiAssistantElement(el)) {
-                            skippedCount++;
-                            return;
-                        }
-
-                        var html;
-                        if (el.tagName === 'BODY' || el.tagName === 'HTML' || el.id === 'wpwrap' || el.id === 'wpcontent') {
-                            var clone = el.cloneNode(true);
-                            removeAiAssistantElements(clone);
-                            html = clone.outerHTML;
-                        } else {
-                            html = el.outerHTML;
-                        }
-
-                        if (html.length > maxLength) {
-                            html = html.substring(0, maxLength) + '\n... (truncated, ' + (html.length - maxLength) + ' more chars)';
-                        }
-                        totalLength += html.length;
-
-                        results.push({
-                            index: index,
-                            tagName: el.tagName.toLowerCase(),
-                            id: el.id || null,
-                            className: el.className || null,
-                            html: html
+                    var results = elements.map(function(el, index) {
+                        var clone = el.cloneNode(true);
+                        // Match live nodes to the clone before removing assistant UI and hidden content.
+                        var originals = [el].concat(Array.from(el.querySelectorAll('*')));
+                        var copies = [clone].concat(Array.from(clone.querySelectorAll('*')));
+                        originals.forEach(function(node, i) {
+                            var style = window.getComputedStyle(node);
+                            if (node.hidden || style.display === 'none' || style.visibility === 'hidden' ||
+                                node.matches('[id^="ai-assistant"], [class*="ai-assistant"], #ai-conversation-modal, script, style, template')) {
+                                copies[i].remove();
+                                if (i === 0) clone.textContent = '';
+                            }
                         });
+                        if (onlyText) {
+                            clone.querySelectorAll('a[href]').forEach(function(link) {
+                                var href = link.getAttribute('href');
+                                if (href && href.charAt(0) !== '#') link.appendChild(document.createTextNode(' (' + href + ')'));
+                            });
+                            clone.querySelectorAll('input, textarea, select').forEach(function(control) {
+                                if (control.type === 'password' || control.type === 'hidden') {
+                                    control.remove();
+                                    return;
+                                }
+                                var original = originals[copies.indexOf(control)];
+                                control.replaceWith(document.createTextNode(' ' + (original ? original.value || '' : '') + ' '));
+                            });
+                            clone.querySelectorAll('p, div, tr, td, th, li, br, h1, h2, h3, h4, section, article').forEach(function(node) {
+                                node.appendChild(document.createTextNode('\n'));
+                            });
+                        }
+                        var value = onlyText ? clone.textContent.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim() : clone.outerHTML;
+                        var item = { index: index, tagName: el.tagName.toLowerCase(), id: el.id || null, className: el.className || null };
+                        item[onlyText ? 'text' : 'html'] = value;
+                        return item;
                     });
-
-                    resolve({
-                        id: toolCall.id,
-                        name: 'get_page_html',
-                        input: args,
-                        result: {
-                            selector: selector,
-                            url: window.location.href,
-                            title: document.title,
-                            matchCount: elements.length - skippedCount,
-                            elements: results
-                        },
-                        success: true
+                    var full = { selector: selector, url: window.location.href, title: document.title,
+                        matchCount: elements.length, elements: results };
+                    var limits = self.getToolResultCompactLimits ? self.getToolResultCompactLimits() : null;
+                    // Reserve space for JSON escaping and metadata, rather than returning a preview
+                    // that the provider's generic string compactor immediately cuts again.
+                    var envelopeLength = JSON.stringify(Object.assign({}, full, { elements: [] })).length;
+                    var budget = limits ? Math.max(0, limits.maxResultChars - envelopeLength - 300) : maxLength * 3;
+                    var field = onlyText ? 'text' : 'html';
+                    var previews = [];
+                    results.forEach(function(item, index) {
+                        if (budget <= 0) return;
+                        var value = item[field];
+                        var buildPreview = function(allowance) {
+                            var preview = Object.assign({}, item);
+                            preview[field] = value.substring(0, allowance);
+                            preview.original_length = value.length;
+                            preview.returned_length = preview[field].length;
+                            preview.truncated = value.length > allowance;
+                            if (preview.truncated) {
+                                preview.truncation_reason = allowance < maxLength ? 'provider_budget' : 'max_length';
+                                preview.inspect_tool_result = { tool_use_id: toolCall.id, path: 'elements[' + index + '].' + field,
+                                    offset: allowance, max_length: Math.min(maxLength, 1000) };
+                            }
+                            return preview;
+                        };
+                        var low = 0;
+                        var high = Math.min(value.length, maxLength, limits ? limits.maxStringChars : maxLength);
+                        var preview = null;
+                        // Measure escaped JSON as well as raw text, including retrieval metadata.
+                        while (low <= high) {
+                            var allowance = Math.floor((low + high) / 2);
+                            var candidate = buildPreview(allowance);
+                            if (JSON.stringify(candidate).length + 1 <= budget) {
+                                preview = candidate;
+                                low = allowance + 1;
+                            } else {
+                                high = allowance - 1;
+                            }
+                        }
+                        if (!preview) { budget = 0; return; }
+                        budget -= JSON.stringify(preview).length + 1;
+                        previews.push(preview);
                     });
+                    var result = Object.assign({}, full, { elements: previews, returned_count: previews.length });
+                    if (previews.some(function(item) { return item.truncated; }) || previews.length < results.length) {
+                        result._truncated = true;
+                    }
+                    if (previews.length < results.length) {
+                        result._omitted_items = results.length - previews.length;
+                        result.inspect_tool_result = { tool_use_id: toolCall.id, path: 'elements', item_offset: previews.length, max_items: 1 };
+                    }
+                    resolve({ id: toolCall.id, name: 'get_page_html', input: args,
+                        result: result, inspectionResult: full, success: true });
                 } catch (e) {
-                    resolve({
-                        id: toolCall.id,
-                        name: 'get_page_html',
-                        input: args,
-                        result: {
-                            error: 'Invalid selector or error: ' + e.message,
-                            selector: selector
-                        },
-                        success: false
-                    });
+                    resolve({ id: toolCall.id, name: 'get_page_html', input: args,
+                        result: { error: 'Invalid selector or error: ' + e.message, selector: selector }, success: false });
                 }
             });
         },
