@@ -292,7 +292,7 @@ class Tools {
     private function tool_get_page_html(): array {
         return [
             'name' => 'get_page_html',
-            'description'Inspect page elements using narrow selectors from page hints. Returns cleaned HTML, or visible text with link destinations when only_text=true. Excludes hidden content and assistant UI.'Get HTML of current page elements. For broad page checks, call delegate with task_type=page_inspection. Use only_text=true for visible text with link destinations; otherwise returns cleaned outer HTML. Prefer narrow selectors from page hints. Hidden elements and assistant UI are excluded; broad containers may waste context.',
+            'description' => 'Inspect page elements using narrow selectors from page hints. Returns cleaned HTML, or visible text with link destinations when only_text=true. Excludes hidden content and assistant UI.',
             'parameters' => [
                 'type' => 'object',
                 'properties' => [
