@@ -147,7 +147,7 @@ var aiAssistantToolsMixin = (function() {
                 },
                 {
                     name: 'get_page_html',
-                    description: 'Get current page content. Use only_text=true for reading; text includes link destinations. HTML is the default. Prefer narrow selectors from page hints. Hidden elements and assistant UI are excluded; broad containers may waste context. For broad page checks, call delegate with task_type=page_inspection.',
+                    description: 'Inspect page elements using narrow selectors from page hints. Returns cleaned HTML, or visible text with link destinations when only_text=true. Excludes hidden content and assistant UI.',
                     input_schema: {
                         type: 'object',
                         properties: {
