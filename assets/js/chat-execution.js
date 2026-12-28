@@ -2232,7 +2232,16 @@
             return new Promise(function(resolve) {
                 try {
                     var elements = Array.from(document.querySelectorAll(selector)).filter(function(el) {
-                        return !el.closest(assistantSelector);
+                        if (el.closest(assistantSelector)) return false;
+                        // Filter before indexing so index 0 is the first visible match.
+                        // A hidden ancestor can hide a row whose own display is table-row.
+                        for (var node = el; node; node = node.parentElement) {
+                            var style = window.getComputedStyle(node);
+                            if (node.hidden || style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') {
+                                return false;
+                            }
+                        }
+                        return true;
                     });
                     if (!elements.length) {
                         resolve({ id: toolCall.id, name: 'get_page_html', input: args,

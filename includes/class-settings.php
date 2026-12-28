@@ -3765,9 +3765,10 @@ class Settings {
 
         // Comments
         elseif ($pagenow === 'edit-comments.php') {
-            $hints[] = '- .wp-list-table.comments: Comments table';
-            $hints[] = '- .comment-author: Comment author info';
-            $hints[] = '- .comment-body: Comment content';
+            $hints[] = '- #the-comment-list > tr: Individual comment rows in page order. Inspect these with get_page_html and only_text=true; each result retains index, id (comment ID), and className.';
+            $hints[] = '- #the-comment-list > tr.unapproved: Pending moderation rows; the unapproved class means pending, not spam.';
+            $hints[] = '- When the user refers to "the comment" without identifying another one, start with the first visible pending row. Read its author and comment text before judging it; preserve its comment ID for any follow-up.';
+            $hints[] = '- Prefer individual rows over the whole table or #wpbody, which includes navigation and Help content. Do not substitute the newest database comment across all statuses for the visible pending comment. If page inspection fails, look for pending comments (comment_approved = 0); ask which one if the intended comment remains ambiguous.';
         }
 
         // Dashboard
