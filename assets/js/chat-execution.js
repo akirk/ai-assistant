@@ -2243,19 +2243,25 @@
                         // Match live nodes to the clone before removing assistant UI and hidden content.
                         var originals = [el].concat(Array.from(el.querySelectorAll('*')));
                         var copies = [clone].concat(Array.from(clone.querySelectorAll('*')));
+                        var rootHidden = false;
                         originals.forEach(function(node, i) {
                             var style = window.getComputedStyle(node);
                             if (node.hidden || style.display === 'none' || style.visibility === 'hidden' ||
                                 node.matches('[id^="ai-assistant"], [class*="ai-assistant"], #ai-conversation-modal, script, style, template')) {
                                 copies[i].remove();
-                                if (i === 0) clone.textContent = '';
+                                if (i === 0) { rootHidden = true; clone.textContent = ''; }
                             }
                         });
                         if (onlyText) {
-                            clone.querySelectorAll('a[href]').forEach(function(link) {
+                            var links = Array.from(clone.querySelectorAll('a[href]'));
+                            if (!rootHidden && clone.matches('a[href]')) links.unshift(clone);
+                            links.forEach(function(link) {
                                 var href = link.getAttribute('href');
                                 if (href && href.charAt(0) !== '#') link.appendChild(document.createTextNode(' (' + href + ')'));
                             });
+                            if (clone.matches('input, textarea, select') && !rootHidden) {
+                                clone.textContent = el.type === 'password' || el.type === 'hidden' ? '' : el.value || '';
+                            }
                             clone.querySelectorAll('input, textarea, select').forEach(function(control) {
                                 if (control.type === 'password' || control.type === 'hidden') {
                                     control.remove();
