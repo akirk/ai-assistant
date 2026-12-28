@@ -848,7 +848,7 @@
                 .filter(function(tokens) { return Number.isFinite(tokens) && tokens > 0; });
             if (!sizes.length) return null;
             var contextTokens = Math.floor(Math.min.apply(Math, sizes));
-            var outputTokens = Math.max(1, Math.min(1024, Math.floor(contextTokens / 4)));
+            var outputTokens = Math.max(1, Math.min(8192, Math.floor(contextTokens / 4)));
             // Use the existing four-character token estimate, including serialized tool schemas.
             var inputChars = Math.floor((contextTokens - outputTokens) * 4);
             var toolsChars = this.safeJsonStringify(this.getToolsOpenAI ? this.getToolsOpenAI() : []).length;
@@ -3792,12 +3792,14 @@
                 var streamTruncated = false;
                 var enableToolsIdx = null;
                 var providerUsage = null;
+                var finishReason = null;
 
                 if (useOllamaApi) {
                     for await (var chunk of this.readOllamaStream(response)) {
                         if (chunk.error) {
                             throw new Error(chunk.error.message || chunk.error || 'Unknown error from Ollama');
                         }
+                        if (chunk.done_reason) finishReason = chunk.done_reason;
                         if (chunk.prompt_eval_count || chunk.eval_count || chunk.usage) {
                             providerUsage = this.mergeTokenUsage
                                 ? this.mergeTokenUsage(providerUsage, chunk.usage || chunk)
@@ -3828,7 +3830,9 @@
                                 : $.extend(providerUsage || {}, chunk.usage);
                         }
 
-                        var delta = chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
+                        var choice = chunk.choices && chunk.choices[0];
+                        if (choice && choice.finish_reason) finishReason = choice.finish_reason;
+                        var delta = choice && choice.delta;
                         if (!delta) continue;
 
                         // Handle reasoning/thinking content (DeepSeek, etc.)
@@ -3889,6 +3893,12 @@
                     }
                 }
 
+                if (finishReason === 'length') {
+                    // Incomplete tool arguments must not be parsed, executed, or saved as pending calls.
+                    toolCallsMap = {};
+                    this.hideToolProgress();
+                }
+
                 var toolCalls = [];
                 Object.keys(toolCallsMap).forEach(function(idx) {
                     var tc = toolCallsMap[idx];
@@ -3929,6 +3939,7 @@
 
                 var strippedContent = streamState.textContent;
                 var messageExtra = {};
+                if (finishReason) messageExtra._finishReason = finishReason;
                 if (streamState.thinkingContent && streamState.thinkingContent.trim()) {
                     messageExtra._thinking = streamState.thinkingContent.trim();
                     messageExtra._thinkingDurationMs = streamState.thinkingDurationMs || 0;
@@ -3955,6 +3966,12 @@
 
                 // Mark stream as complete before processing tools
                 this.streamComplete = true;
+
+                if (finishReason === 'length') {
+                    this.setLoading(false);
+                    this.saveProviderError('The model reached its output limit before finishing. Thinking and the visible answer share this limit. Retry the response or increase the loaded context size to allow a larger output budget.');
+                    return;
+                }
 
                 if (toolCalls.length > 0) {
                     this.processToolCalls(toolCalls, 'openai');

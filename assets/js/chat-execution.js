@@ -2224,12 +2224,15 @@
             var requestedLength = Number(args.max_length);
             var maxLength = Number.isFinite(requestedLength) && requestedLength > 0 ? Math.max(1, Math.floor(requestedLength)) : 5000;
             var onlyText = args.only_text === true;
+            // Body state classes (e.g. ai-assistant-sidebar-open) describe the page,
+            // not assistant content. Only exclude actual assistant containers.
+            var assistantSelector = '[id^="ai-assistant"]:not(html):not(body), #ai-conversation-modal, .ai-assistant-page, .ai-assistant-chat-container, .ai-assistant-standalone-wrap';
             var self = this;
 
             return new Promise(function(resolve) {
                 try {
                     var elements = Array.from(document.querySelectorAll(selector)).filter(function(el) {
-                        return !el.closest('[id^="ai-assistant"], [class*="ai-assistant"], #ai-conversation-modal');
+                        return !el.closest(assistantSelector);
                     });
                     if (!elements.length) {
                         resolve({ id: toolCall.id, name: 'get_page_html', input: args,
@@ -2247,7 +2250,7 @@
                         originals.forEach(function(node, i) {
                             var style = window.getComputedStyle(node);
                             if (node.hidden || style.display === 'none' || style.visibility === 'hidden' ||
-                                node.matches('[id^="ai-assistant"], [class*="ai-assistant"], #ai-conversation-modal, script, style, template')) {
+                                node.matches(assistantSelector + ', script, style, template')) {
                                 copies[i].remove();
                                 if (i === 0) { rootHidden = true; clone.textContent = ''; }
                             }
