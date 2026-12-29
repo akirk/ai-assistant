@@ -14,6 +14,7 @@ class Settings {
     ];
 
     private const DEFAULT_TOOL_BACKFILL_OPTION = 'ai_assistant_enabled_tools_default_backfill_1';
+    private const PAGE_SNIPPET_MIGRATION_OPTION = 'ai_assistant_page_snippet_migrated';
 
     public function __construct() {
         add_action('admin_menu', [$this, 'add_settings_page']);
@@ -294,6 +295,19 @@ class Settings {
         return array_values(array_unique(array_merge($enabled, $always_enabled)));
     }
 
+    private function maybe_migrate_page_snippet_setting(): void {
+        if (get_option(self::PAGE_SNIPPET_MIGRATION_OPTION, '') === '1') {
+            return;
+        }
+
+        $enabled = get_option('ai_assistant_enabled_tools', null);
+        if (is_array($enabled) && in_array('get_page_html', $enabled, true)) {
+            $enabled = array_map(static fn($tool) => $tool === 'get_page_html' ? 'get_page_snippet' : $tool, $enabled);
+            update_option('ai_assistant_enabled_tools', array_values(array_unique($enabled)));
+        }
+        update_option(self::PAGE_SNIPPET_MIGRATION_OPTION, '1');
+    }
+
     private function maybe_backfill_default_enabled_tools(): void {
         if (get_option(self::DEFAULT_TOOL_BACKFILL_OPTION, '') === '1') {
             return;
@@ -522,6 +536,7 @@ class Settings {
      * Register settings
      */
     public function register_settings() {
+        $this->maybe_migrate_page_snippet_setting();
         $this->maybe_backfill_default_enabled_tools();
 
         // Display settings (only server-side setting now)
