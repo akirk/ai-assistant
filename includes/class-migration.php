@@ -15,7 +15,7 @@ class Migration {
             return;
         }
 
-        if (version_compare($previous_version, '1.2.0', '<')) {
+        if (version_compare($previous_version, '1.2.1', '<')) {
             self::rename_page_snippet_setting();
         }
 
