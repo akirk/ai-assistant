@@ -100,6 +100,9 @@ final class AI_Assistant {
     }
 
     public function init() {
+        // Activation hooks do not run on upgrades; migrate before tools are exposed.
+        AI_Assistant\Migration::run();
+
         // Initialize Connectors bridge (WordPress 7.0+)
         if (AI_Assistant\Connectors_Bridge::is_available()) {
             $this->connectors_bridge = new AI_Assistant\Connectors_Bridge();
@@ -197,6 +200,7 @@ final class AI_Assistant {
      * Plugin activation
      */
     public function activate() {
+        AI_Assistant\Migration::run();
         $this->register_capabilities();
 
         // Clean up old options that are no longer used
