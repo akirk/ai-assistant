@@ -1,0 +1,7 @@
+/* Group app menu links in both the WordPress toolbar and app masterbar. */
+#wpadminbar li.wp-app-menu-separator-before,
+.wp-app-masterbar .wp-app-menu-separator-before {
+    border-top: 1px solid rgba(128, 128, 128, .4);
+    margin-top: 6px;
+    padding-top: 6px;
+}
