@@ -153,6 +153,7 @@ var aiAssistantToolsMixin = (function() {
                         properties: {
                             selector: { type: 'string', description: 'CSS selector' },
                             only_text: { type: 'boolean', description: 'Return visible text and link destinations instead of HTML.' },
+                            max_elements: { type: 'integer', minimum: 1, description: 'Maximum visible matches; use 1 for the first. Omit for all. Omitted matches remain inspectable.' },
                             max_length: { type: 'number', description: 'Preview characters per element (default 5000); also limited by provider budget. Use inspect_tool_result for the full cached content.' }
                         },
                         required: ['selector']

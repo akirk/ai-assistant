@@ -304,6 +304,11 @@ class Tools {
                         'type' => 'boolean',
                         'description' => 'Return visible text and link destinations instead of HTML (default: false).',
                     ],
+                    'max_elements' => [
+                        'type' => 'integer',
+                        'minimum' => 1,
+                        'description' => 'Maximum visible matches; use 1 for the first. Omit for all. Omitted matches remain inspectable.',
+                    ],
                     'max_length' => [
                         'type' => 'number',
                         'description' => 'Preview characters per element (default: 5000), also limited by provider budget. Full cleaned content is cached for inspect_tool_result.',

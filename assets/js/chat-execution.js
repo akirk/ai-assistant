@@ -2223,6 +2223,8 @@
             var selector = args.selector || 'body';
             var requestedLength = Number(args.max_length);
             var maxLength = Number.isFinite(requestedLength) && requestedLength > 0 ? Math.max(1, Math.floor(requestedLength)) : 5000;
+            var requestedElements = Number(args.max_elements);
+            var maxElements = Number.isFinite(requestedElements) && requestedElements >= 1 ? Math.floor(requestedElements) : Infinity;
             var onlyText = args.only_text === true;
             // Body state classes (e.g. ai-assistant-sidebar-open) describe the page,
             // not assistant content. Only exclude actual assistant containers.
@@ -2300,7 +2302,7 @@
                     var budget = limits ? Math.max(0, limits.maxResultChars - envelopeLength - 300) : maxLength * 3;
                     var field = onlyText ? 'text' : 'html';
                     var previews = [];
-                    results.forEach(function(item, index) {
+                    results.slice(0, maxElements).forEach(function(item, index) {
                         if (budget <= 0) return;
                         var value = item[field];
                         var buildPreview = function(allowance) {
