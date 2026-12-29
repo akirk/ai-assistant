@@ -431,7 +431,7 @@ describe('inspect_tool_result', function() {
         const assistant = createAssistant();
         assistant.rememberToolResultForInspection({
             id: 'page_preview',
-            name: 'get_page_html',
+            name: 'get_page_snippet',
             result: { elements: [{ text: 'Intro', truncated: true }] },
             inspectionResult: { elements: [{ text: 'Intro followed by the full comment.' }] }
         });
@@ -1864,7 +1864,25 @@ describe('plugin change recovery candidates', function() {
         assert.strictEqual(assistant.isWordPressBackedToolCall({ name: 'run_php' }), true);
         assert.strictEqual(assistant.isWordPressBackedToolCall({ name: 'ability' }), true);
         assert.strictEqual(assistant.isWordPressBackedToolCall({ name: 'edit_file' }), false);
-        assert.strictEqual(assistant.isWordPressBackedToolCall({ name: 'get_page_html' }), false);
+        assert.strictEqual(assistant.isWordPressBackedToolCall({ name: 'get_page_snippet' }), false);
+    });
+});
+
+describe('page snippet compatibility', function() {
+    it('routes current and saved legacy page calls to browser extraction', async function() {
+        const assistant = loadExecutionMixin();
+        const calls = [];
+        assistant.executeGetPageHtml = function(call) {
+            calls.push(call.name);
+            return Promise.resolve({ id: call.id, name: call.name, success: true });
+        };
+        for (const name of ['get_page_snippet', 'get_page_html']) {
+            const result = await assistant.executeSingleTool({ id: name, name, arguments: { selector: '#content' } });
+            assert.equal(result.name, name);
+            assert.equal(assistant.isWordPressBackedToolCall({ name }), false);
+            assert.equal(assistant.getActionDescription(name, { selector: '#content' }), 'Get page snippet: #content');
+        }
+        assert.deepEqual(calls, ['get_page_snippet', 'get_page_html']);
     });
 });
 

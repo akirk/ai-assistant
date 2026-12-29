@@ -1575,7 +1575,7 @@
             }
             if (call.name === 'skill') return input.action === 'list' || input.action === 'get';
             if (['list_abilities', 'get_ability', 'read_file', 'find', 'list_directory',
-                'search_files', 'search_content', 'get_page_html', 'inspect_tool_result',
+                'search_files', 'search_content', 'get_page_snippet', 'get_page_html', 'inspect_tool_result',
                 'recall_conversations', 'list_skills', 'get_skill'].indexOf(call.name) >= 0) return true;
             var definitions = this.getAllToolDefinitions ? this.getAllToolDefinitions() : [];
             return definitions.some(function(definition) {

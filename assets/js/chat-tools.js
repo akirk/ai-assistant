@@ -146,7 +146,7 @@ var aiAssistantToolsMixin = (function() {
                     }
                 },
                 {
-                    name: 'get_page_html',
+                    name: 'get_page_snippet',
                     description: 'Inspect page elements using narrow selectors from page hints. Returns cleaned HTML, or visible text with link destinations when only_text=true. Excludes hidden content and assistant UI.',
                     input_schema: {
                         type: 'object',
@@ -281,6 +281,8 @@ var aiAssistantToolsMixin = (function() {
                     return enabled.indexOf('environment_info') >= 0 ||
                            enabled.indexOf('get_plugins') >= 0 ||
                            enabled.indexOf('get_themes') >= 0;
+                case 'get_page_snippet':
+                    return enabled.indexOf('get_page_snippet') >= 0 || enabled.indexOf('get_page_html') >= 0;
                 case 'inspect_tool_result':
                     return enabled.indexOf('inspect_tool_result') >= 0;
                 default:

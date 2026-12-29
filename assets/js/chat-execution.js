@@ -291,7 +291,7 @@
             }
 
             if (
-                toolName === 'get_page_html' ||
+                (toolName === 'get_page_snippet' || toolName === 'get_page_html') ||
                 toolName === 'summarize_conversation' ||
                 toolName === 'inspect_tool_result' ||
                 toolName === 'pick_image' ||
@@ -1057,7 +1057,7 @@
                 return this.executeAbilityTool(toolCall);
             }
 
-            if (toolName === 'get_page_html') {
+            if (toolName === 'get_page_snippet' || toolName === 'get_page_html') {
                 return this.executeGetPageHtml(toolCall);
             }
 
@@ -2244,7 +2244,7 @@
                         return true;
                     });
                     if (!elements.length) {
-                        resolve({ id: toolCall.id, name: 'get_page_html', input: args,
+                        resolve({ id: toolCall.id, name: toolCall.name || toolCall.tool || 'get_page_snippet', input: args,
                             result: { error: 'No elements found matching selector: ' + selector,
                                 selector: selector, url: window.location.href }, success: false });
                         return;
@@ -2342,10 +2342,10 @@
                         result._omitted_items = results.length - previews.length;
                         result.inspect_tool_result = { tool_use_id: toolCall.id, path: 'elements', item_offset: previews.length, max_items: 1 };
                     }
-                    resolve({ id: toolCall.id, name: 'get_page_html', input: args,
+                    resolve({ id: toolCall.id, name: toolCall.name || toolCall.tool || 'get_page_snippet', input: args,
                         result: result, inspectionResult: full, success: true });
                 } catch (e) {
-                    resolve({ id: toolCall.id, name: 'get_page_html', input: args,
+                    resolve({ id: toolCall.id, name: toolCall.name || toolCall.tool || 'get_page_snippet', input: args,
                         result: { error: 'Invalid selector or error: ' + e.message, selector: selector }, success: false });
                 }
             });
@@ -3660,8 +3660,9 @@
                            (args.params ? '?' + new URLSearchParams(args.params).toString() : '');
                 case 'navigate':
                     return 'Suggest link: ' + (args.link_text || args.url || 'unknown');
-                case 'get_page_html':
-                    return 'Get page HTML: ' + (args.selector || 'body');
+                case 'get_page_html': // Legacy saved tool calls.
+                case 'get_page_snippet':
+                    return 'Get page snippet: ' + (args.selector || 'body');
                 case 'delegate':
                     switch (args.task_type) {
                         case 'codebase_investigation':
