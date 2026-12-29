@@ -87,7 +87,7 @@ class Tools {
             $this->tool_get_plugins(),
             $this->tool_get_themes(),
             $this->tool_navigate(),
-            $this->tool_get_page_html(),
+            $this->tool_get_page_snippet(),
             $this->tool_pick_image(),
             $this->tool_delegate(),
         ];
@@ -289,9 +289,9 @@ class Tools {
         ];
     }
 
-    private function tool_get_page_html(): array {
+    private function tool_get_page_snippet(): array {
         return [
-            'name' => 'get_page_html',
+            'name' => 'get_page_snippet',
             'description' => 'Inspect page elements using narrow selectors from page hints. Returns cleaned HTML, or visible text with link destinations when only_text=true. Excludes hidden content and assistant UI.',
             'parameters' => [
                 'type' => 'object',
@@ -303,6 +303,11 @@ class Tools {
                     'only_text' => [
                         'type' => 'boolean',
                         'description' => 'Return visible text and link destinations instead of HTML (default: false).',
+                    ],
+                    'max_elements' => [
+                        'type' => 'integer',
+                        'minimum' => 1,
+                        'description' => 'Maximum visible matches; use 1 for the first. Omit for all. Omitted matches remain inspectable.',
                     ],
                     'max_length' => [
                         'type' => 'number',

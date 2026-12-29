@@ -9,7 +9,7 @@ const ALL_ENABLED = [
     'run_php', 'db_query', 'rest_api', 'environment_info',
     'get_plugins', 'get_themes', 'install_plugin',
     'list_abilities', 'get_ability', 'execute_ability',
-    'get_page_html', 'pick_image', 'summarize_conversation',
+    'get_page_snippet', 'pick_image', 'summarize_conversation',
     'inspect_tool_result', 'delegate', 'list_skills', 'get_skill',
 ];
 
@@ -228,7 +228,7 @@ describe('getTools', function() {
 
         assert.ok(names.includes('read_file'));
         assert.ok(names.includes('db_query'));
-        assert.ok(names.includes('get_page_html'));
+        assert.ok(names.includes('get_page_snippet'));
         assert.ok(!names.includes('enable_tools'));
     });
 

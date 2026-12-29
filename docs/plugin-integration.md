@@ -146,7 +146,7 @@ This keeps image search, user choice, and browser-side media upload in the assis
 
 ## Current-Page Content Structure
 
-AI Assistant uses `get_page_html` when a user asks about content visible on the current page. To help it inspect the right part of your UI, structure important content areas with semantic HTML and accessible names that match how users refer to them.
+AI Assistant uses `get_page_snippet` when a user asks about content visible on the current page. To help it inspect the right part of your UI, structure important content areas with semantic HTML and accessible names that match how users refer to them.
 
 Prefer visible names first:
 

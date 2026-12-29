@@ -271,7 +271,7 @@ class Settings {
         $tools = [
             'db_query',
             'rest_api', 'environment_info', 'get_plugins', 'get_themes',
-            'list_abilities', 'get_ability', 'execute_ability', 'navigate', 'get_page_html',
+            'list_abilities', 'get_ability', 'execute_ability', 'navigate', 'get_page_snippet',
             'pick_image', 'summarize_conversation', 'inspect_tool_result', 'delegate', 'list_skills', 'get_skill',
         ];
 
@@ -331,7 +331,7 @@ class Settings {
             'get_ability'            => ['label' => 'Get Ability',             'group' => 'Abilities',       'dangerous' => false],
             'execute_ability'        => ['label' => 'Execute Ability',         'group' => 'Abilities',       'dangerous' => true],
             'navigate'               => ['label' => 'Navigate',                'group' => 'Navigation & UI', 'dangerous' => false],
-            'get_page_html'          => ['label' => 'Get Page HTML',           'group' => 'Navigation & UI', 'dangerous' => false],
+            'get_page_snippet'          => ['label' => 'Get Page Snippet',           'group' => 'Navigation & UI', 'dangerous' => false],
             'pick_image'             => ['label' => 'Pick Image',              'group' => 'Media',           'dangerous' => false],
             'summarize_conversation' => ['label' => 'Summarize Conversation',  'group' => 'Conversation',    'dangerous' => false],
             'inspect_tool_result'    => ['label' => 'Inspect Tool Result',     'group' => 'Conversation',    'dangerous' => false],
@@ -451,7 +451,7 @@ class Settings {
             'get_ability'            => 20,
             'execute_ability'        => 30,
             'navigate'               => 10,
-            'get_page_html'          => 20,
+            'get_page_snippet'          => 20,
             'pick_image'             => 10,
             'summarize_conversation' => 10,
             'list_skills'            => 20,
@@ -3765,7 +3765,7 @@ class Settings {
         // Comments
         elseif ($pagenow === 'edit-comments.php') {
             $hints[] = '- #the-comment-list > tr.unapproved: Pending rows only. Use only_text=true; rows retain index, id, and className in visible order.';
-            $hints[] = '- unapproved means pending. For "the comment", inspect the first visible pending row; retain its ID.';
+            $hints[] = '- unapproved means pending. For "the comment", use max_elements=1 for the first visible pending row; retain its ID.';
             $hints[] = '- If inspection fails, query pending comments (comment_approved = 0), not newest across all statuses; clarify ambiguity.';
         }
 
@@ -3964,7 +3964,7 @@ Current WordPress Information:
 PROMPT;
 
         if ($page_hints) {
-            $prompt .= "\n\nPAGE STRUCTURE (useful CSS selectors for get_page_html on this page):\n" . $page_hints;
+            $prompt .= "\n\nPAGE STRUCTURE (useful CSS selectors for get_page_snippet on this page):\n" . $page_hints;
         }
 
         $prompt .= $this->get_playground_context_prompt($wp_info['siteUrl']);
@@ -4000,7 +4000,7 @@ PROMPT;
 
 TOOL USAGE RULES:
 
-If the user describes something they are seeing on the page, references UI elements, or asks about content visible on screen, use get_page_html to see what they're looking at.
+If the user describes something they are seeing on the page, references UI elements, or asks about content visible on screen, use get_page_snippet to see what they're looking at.
 
 NAVIGATION SUGGESTIONS: When you have finished creating or updating something that has a useful WordPress admin or frontend URL, offer the user a direct link by calling navigate with the final URL and concise link_text. Call navigate only after all requested creation, editing, and checking is complete; do not use it as a progress step or before the destination exists. The tool shows a clickable suggestion to the user instead of opening the page automatically.
 

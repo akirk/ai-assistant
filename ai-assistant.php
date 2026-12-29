@@ -3,7 +3,7 @@
  * Plugin Name: AI Assistant
  * Plugin URI: https://github.com/akirk/ai-assistant
  * Description: AI-powered chat interface for WordPress. Bring your own key or use a local LLM.
- * Version: 1.2.0
+ * Version: 1.2.1
  * Author: Alex Kirk
  * Author URI: https://alex.kirk.at
  * License: GPL v2 or later
@@ -30,7 +30,7 @@ function ai_assistant_is_playground(): bool {
     return $is_wasm && $is_playground_path && $has_playground_function;
 }
 
-define('AI_ASSISTANT_VERSION', '1.2.0');
+define('AI_ASSISTANT_VERSION', '1.2.1');
 define('AI_ASSISTANT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AI_ASSISTANT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AI_ASSISTANT_PLUGIN_BASENAME', plugin_basename(__FILE__));
@@ -100,6 +100,9 @@ final class AI_Assistant {
     }
 
     public function init() {
+        // Activation hooks do not run on upgrades; migrate before tools are exposed.
+        AI_Assistant\Migration::run();
+
         // Initialize Connectors bridge (WordPress 7.0+)
         if (AI_Assistant\Connectors_Bridge::is_available()) {
             $this->connectors_bridge = new AI_Assistant\Connectors_Bridge();
@@ -197,6 +200,7 @@ final class AI_Assistant {
      * Plugin activation
      */
     public function activate() {
+        AI_Assistant\Migration::run();
         $this->register_capabilities();
 
         // Clean up old options that are no longer used

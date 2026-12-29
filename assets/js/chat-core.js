@@ -687,7 +687,7 @@
                 aiAssistantConfig.pageSelectorHints = [aiAssistantConfig.initialPageSelectorHints, hints].filter(Boolean).join('\n');
             }
 
-            this.systemPrompt += '\n\nCURRENT PAGE CONTENT REGIONS (useful selectors for get_page_html):\n' + hints;
+            this.systemPrompt += '\n\nCURRENT PAGE CONTENT REGIONS (useful selectors for get_page_snippet):\n' + hints;
         },
 
         getAccessiblePageSelectorHints: function() {

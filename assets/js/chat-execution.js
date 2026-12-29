@@ -291,7 +291,7 @@
             }
 
             if (
-                toolName === 'get_page_html' ||
+                toolName === 'get_page_snippet' ||
                 toolName === 'summarize_conversation' ||
                 toolName === 'inspect_tool_result' ||
                 toolName === 'pick_image' ||
@@ -1057,8 +1057,8 @@
                 return this.executeAbilityTool(toolCall);
             }
 
-            if (toolName === 'get_page_html') {
-                return this.executeGetPageHtml(toolCall);
+            if (toolName === 'get_page_snippet') {
+                return this.executeGetPageSnippet(toolCall);
             }
 
             if (toolName === 'summarize_conversation') {
@@ -2218,11 +2218,13 @@
             });
         },
 
-        executeGetPageHtml: function(toolCall) {
+        executeGetPageSnippet: function(toolCall) {
             var args = toolCall.arguments || {};
             var selector = args.selector || 'body';
             var requestedLength = Number(args.max_length);
             var maxLength = Number.isFinite(requestedLength) && requestedLength > 0 ? Math.max(1, Math.floor(requestedLength)) : 5000;
+            var requestedElements = Number(args.max_elements);
+            var maxElements = Number.isFinite(requestedElements) && requestedElements >= 1 ? Math.floor(requestedElements) : Infinity;
             var onlyText = args.only_text === true;
             // Body state classes (e.g. ai-assistant-sidebar-open) describe the page,
             // not assistant content. Only exclude actual assistant containers.
@@ -2244,7 +2246,7 @@
                         return true;
                     });
                     if (!elements.length) {
-                        resolve({ id: toolCall.id, name: 'get_page_html', input: args,
+                        resolve({ id: toolCall.id, name: toolCall.name || toolCall.tool || 'get_page_snippet', input: args,
                             result: { error: 'No elements found matching selector: ' + selector,
                                 selector: selector, url: window.location.href }, success: false });
                         return;
@@ -2300,7 +2302,7 @@
                     var budget = limits ? Math.max(0, limits.maxResultChars - envelopeLength - 300) : maxLength * 3;
                     var field = onlyText ? 'text' : 'html';
                     var previews = [];
-                    results.forEach(function(item, index) {
+                    results.slice(0, maxElements).forEach(function(item, index) {
                         if (budget <= 0) return;
                         var value = item[field];
                         var buildPreview = function(allowance) {
@@ -2342,10 +2344,10 @@
                         result._omitted_items = results.length - previews.length;
                         result.inspect_tool_result = { tool_use_id: toolCall.id, path: 'elements', item_offset: previews.length, max_items: 1 };
                     }
-                    resolve({ id: toolCall.id, name: 'get_page_html', input: args,
+                    resolve({ id: toolCall.id, name: toolCall.name || toolCall.tool || 'get_page_snippet', input: args,
                         result: result, inspectionResult: full, success: true });
                 } catch (e) {
-                    resolve({ id: toolCall.id, name: 'get_page_html', input: args,
+                    resolve({ id: toolCall.id, name: toolCall.name || toolCall.tool || 'get_page_snippet', input: args,
                         result: { error: 'Invalid selector or error: ' + e.message, selector: selector }, success: false });
                 }
             });
@@ -3660,8 +3662,8 @@
                            (args.params ? '?' + new URLSearchParams(args.params).toString() : '');
                 case 'navigate':
                     return 'Suggest link: ' + (args.link_text || args.url || 'unknown');
-                case 'get_page_html':
-                    return 'Get page HTML: ' + (args.selector || 'body');
+                case 'get_page_snippet':
+                    return 'Get page snippet: ' + (args.selector || 'body');
                 case 'delegate':
                     switch (args.task_type) {
                         case 'codebase_investigation':

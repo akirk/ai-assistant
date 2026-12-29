@@ -251,7 +251,7 @@
             }
 
             if (taskType === 'page_inspection') {
-                var pageTool = byName('get_page_html');
+                var pageTool = byName('get_page_snippet');
                 return pageTool ? [pageTool] : [];
             }
 
@@ -902,7 +902,7 @@
                 return this.executeDelegateConversationRecall(toolCall, delegateArgs);
             }
 
-            if (toolName === 'get_page_html') {
+            if (toolName === 'get_page_snippet') {
                 args.max_length = Math.min(parseInt(args.max_length || 2500, 10) || 2500, 4000);
                 if (!args.selector && delegateArgs.target) {
                     args.selector = delegateArgs.target;
