@@ -240,7 +240,6 @@ class Settings {
         }
 
         $tool_name = substr($cap, strlen('ai_assistant_tool_'));
-        if ($tool_name === 'get_page_html') $tool_name = 'get_page_snippet';
         $enabled = $this->get_effective_enabled_tools(
             get_option('ai_assistant_enabled_tools', $this->get_default_enabled_tools())
         );
@@ -289,9 +288,7 @@ class Settings {
 
     private function get_effective_enabled_tools($tools): array {
         $all = array_keys($this->get_all_tools_with_meta());
-        // Preserve existing opt-ins without exposing the old tool name.
-        $tools = array_map(static fn($tool) => $tool === 'get_page_html' ? 'get_page_snippet' : $tool, (array) $tools);
-        $enabled = array_values(array_intersect($tools, $all));
+        $enabled = array_values(array_intersect((array) $tools, $all));
         $always_enabled = array_values(array_intersect(self::ALWAYS_ENABLED_TOOLS, $all));
 
         return array_values(array_unique(array_merge($enabled, $always_enabled)));
@@ -567,7 +564,8 @@ class Settings {
         register_setting('ai_assistant_settings', 'ai_assistant_enabled_tools', [
             'type' => 'array',
             'sanitize_callback' => function($value) {
-                return $this->get_effective_enabled_tools($value);
+                $all = array_keys($this->get_all_tools_with_meta());
+                return $this->get_effective_enabled_tools(array_intersect((array) $value, $all));
             },
             'default' => $this->get_default_enabled_tools(),
         ]);

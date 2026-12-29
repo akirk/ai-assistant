@@ -1868,24 +1868,6 @@ describe('plugin change recovery candidates', function() {
     });
 });
 
-describe('page snippet compatibility', function() {
-    it('routes current and saved legacy page calls to browser extraction', async function() {
-        const assistant = loadExecutionMixin();
-        const calls = [];
-        assistant.executeGetPageHtml = function(call) {
-            calls.push(call.name);
-            return Promise.resolve({ id: call.id, name: call.name, success: true });
-        };
-        for (const name of ['get_page_snippet', 'get_page_html']) {
-            const result = await assistant.executeSingleTool({ id: name, name, arguments: { selector: '#content' } });
-            assert.equal(result.name, name);
-            assert.equal(assistant.isWordPressBackedToolCall({ name }), false);
-            assert.equal(assistant.getActionDescription(name, { selector: '#content' }), 'Get page snippet: #content');
-        }
-        assert.deepEqual(calls, ['get_page_snippet', 'get_page_html']);
-    });
-});
-
 describe('file tool descriptions', function() {
     it('includes read_file chunk parameters in the visible description', function() {
         const assistant = loadExecutionMixin();

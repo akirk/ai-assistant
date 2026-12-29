@@ -291,7 +291,7 @@
             }
 
             if (
-                (toolName === 'get_page_snippet' || toolName === 'get_page_html') ||
+                toolName === 'get_page_snippet' ||
                 toolName === 'summarize_conversation' ||
                 toolName === 'inspect_tool_result' ||
                 toolName === 'pick_image' ||
@@ -1057,8 +1057,8 @@
                 return this.executeAbilityTool(toolCall);
             }
 
-            if (toolName === 'get_page_snippet' || toolName === 'get_page_html') {
-                return this.executeGetPageHtml(toolCall);
+            if (toolName === 'get_page_snippet') {
+                return this.executeGetPageSnippet(toolCall);
             }
 
             if (toolName === 'summarize_conversation') {
@@ -2218,7 +2218,7 @@
             });
         },
 
-        executeGetPageHtml: function(toolCall) {
+        executeGetPageSnippet: function(toolCall) {
             var args = toolCall.arguments || {};
             var selector = args.selector || 'body';
             var requestedLength = Number(args.max_length);
@@ -3660,7 +3660,6 @@
                            (args.params ? '?' + new URLSearchParams(args.params).toString() : '');
                 case 'navigate':
                     return 'Suggest link: ' + (args.link_text || args.url || 'unknown');
-                case 'get_page_html': // Legacy saved tool calls.
                 case 'get_page_snippet':
                     return 'Get page snippet: ' + (args.selector || 'body');
                 case 'delegate':

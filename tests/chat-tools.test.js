@@ -232,14 +232,6 @@ describe('getTools', function() {
         assert.ok(!names.includes('enable_tools'));
     });
 
-    it('exposes only the new page tool name for legacy enabled settings', function() {
-        const inst = createInstance({ _enabledTools: ['get_page_html'] });
-        const names = inst.getTools().map(tool => tool.name);
-        assert.ok(names.includes('get_page_snippet'));
-        assert.ok(!names.includes('get_page_html'));
-        assert.ok(!createInstance({ _enabledTools: [] }).getTools().some(tool => tool.name === 'get_page_snippet'));
-    });
-
     it('respects enabled tools filter', function() {
         const inst = createInstance({ _enabledTools: ['read_file', 'list_directory'] });
         const names = inst.getTools().map(t => t.name);

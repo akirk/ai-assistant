@@ -1671,7 +1671,7 @@
                 return this.getLanguageFromPath(output.path);
             }
 
-            if (toolName === 'get_page_snippet' || toolName === 'get_page_html' || /^<!doctype html/i.test(text) || /^<html[\s>]/i.test(text)) {
+            if (toolName === 'get_page_snippet' || /^<!doctype html/i.test(text) || /^<html[\s>]/i.test(text)) {
                 return 'htmlmixed';
             }
 

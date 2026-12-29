@@ -281,8 +281,6 @@ var aiAssistantToolsMixin = (function() {
                     return enabled.indexOf('environment_info') >= 0 ||
                            enabled.indexOf('get_plugins') >= 0 ||
                            enabled.indexOf('get_themes') >= 0;
-                case 'get_page_snippet':
-                    return enabled.indexOf('get_page_snippet') >= 0 || enabled.indexOf('get_page_html') >= 0;
                 case 'inspect_tool_result':
                     return enabled.indexOf('inspect_tool_result') >= 0;
                 default:
